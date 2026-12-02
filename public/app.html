@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema Académico - CRUD</title>
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+    <h1>Sistema Académico - CRUD</h1>
+
+    <!-- Selector de entidad -->
+    <div class="selector">
+        <label for="recurso"><strong>Selecciona la entidad:</strong></label>
+        <select id="recurso">
+            <option value="programas">Programas</option>
+            <option value="aprendices">Aprendices</option>
+            <option value="instructores">Instructores</option>
+            <option value="cursos">Cursos</option>
+            <option value="matriculas">Matrículas</option>
+            <option value="calificaciones">Calificaciones</option>
+        </select>
+    </div>
+
+    <!-- Formulario dinámico -->
+    <form id="form"></form>
+
+    <!-- Tabla dinámica -->
+    <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+    </table>
+
+    <!-- Detalle de un solo registro -->
+    <div id="detalle" class="detalle" hidden>
+        <h2>Detalle del registro</h2>
+        <pre id="detalleContenido"></pre>
+        <button type="button" class="btn-cancel" id="btnCerrarDetalle">Cerrar</button>
+    </div>
+
+    <!-- Lógica separada -->
+    <script src="app.js"></script>
+</body>
+</html>
