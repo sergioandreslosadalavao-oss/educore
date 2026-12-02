@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduCore · Gestión Académica</title>
+  <link rel="stylesheet" href="estilos.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- ============================================================ -->
+    <!-- Encabezado                                                     -->
+    <!-- ============================================================ -->
+    <header class="app-header">
+      <div>
+        <h1>EduCore</h1>
+        <p class="subtitle">
+          Gestión académica · API REST simulada con <code>json-server</code> en
+          <code id="api-base-url">http://localhost:3000</code>
+        </p>
+      </div>
+      <div class="header-actions">
+        <span id="connection-status" class="connection connection-pending">
+          <span class="dot"></span>Conectando...
+        </span>
+        <button id="btn-probar-404" class="btn btn-secondary" title="Consulta un identificador inexistente">
+          Probar 404
+        </button>
+        <button id="btn-recargar" class="btn btn-secondary" title="Volver a consultar la API">
+          ↻ Recargar
+        </button>
+      </div>
+    </header>
+
+    <!-- Retroalimentación por código de estado HTTP -->
+    <div id="alert-box" class="alert hidden" role="status" aria-live="polite"></div>
+
+    <!-- ============================================================ -->
+    <!-- Navegación                                                     -->
+    <!-- ============================================================ -->
+    <nav class="tabs" role="tablist" aria-label="Secciones de la aplicación">
+      <button class="tab active" data-view="aprendices" role="tab" aria-selected="true">Aprendices</button>
+      <button class="tab" data-view="oferta" role="tab" aria-selected="false">Oferta académica</button>
+      <button class="tab" data-view="matriculas" role="tab" aria-selected="false">Matrículas</button>
+      <button class="tab" data-view="notas" role="tab" aria-selected="false">Historial de notas</button>
+      <button class="tab" data-view="admin" role="tab" aria-selected="false">Administración general</button>
+    </nav>
+
+    <!-- ============================================================ -->
+    <!-- Vista: Aprendices                                              -->
+    <!-- ============================================================ -->
+    <section id="view-aprendices" class="view">
+      <div class="toolbar card">
+        <div class="search-wrapper">
+          <input
+            type="search"
+            id="search-input"
+            placeholder="Buscar por documento, nombre, ciudad o correo..."
+            aria-label="Buscar aprendices"
+          />
+        </div>
+        <div class="stats">
+          <span>Total: <strong id="stat-total">0</strong></span>
+          <span>Activos: <strong id="stat-activos">0</strong></span>
+          <button id="btn-nuevo-aprendiz" class="btn">+ Nuevo aprendiz</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Aprendices registrados</h2>
+          <p class="muted">GET /aprendices · estado con PATCH · eliminación con DELETE</p>
+        </div>
+
+        <div id="aprendices-empty" class="state-message hidden">
+          No hay aprendices registrados todavía.
+        </div>
+
+        <div class="table-responsive">
+          <table id="aprendices-table" class="hidden">
+            <thead>
+              <tr>
+                <th>Documento</th>
+                <th>Nombre completo</th>
+                <th>Ciudad</th>
+                <th>Estado</th>
+                <th class="actions-col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="aprendices-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- Vista: Oferta académica                                        -->
+    <!-- ============================================================ -->
+    <section id="view-oferta" class="view hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Programas de formación</h2>
+          <p class="muted">GET /programas · duración en meses</p>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Programa</th>
+                <th>Nivel</th>
+                <th>Duración</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="programas-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Cursos disponibles</h2>
+          <p class="muted">GET /cursos · intensidad horaria e instructor asignado</p>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Curso</th>
+                <th>Descripción</th>
+                <th>Intensidad horaria</th>
+                <th>Instructor</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="cursos-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- Vista: Matrículas                                              -->
+    <!-- ============================================================ -->
+    <section id="view-matriculas" class="view hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Registrar matrícula</h2>
+          <p class="muted">POST /matriculas · listas alimentadas desde /aprendices y /cursos</p>
+        </div>
+        <form id="form-matricula" class="form-grid">
+          <div class="form-group">
+            <label for="matricula-aprendiz">Aprendiz *</label>
+            <select id="matricula-aprendiz" name="aprendizId" required>
+              <option value="">Seleccione un aprendiz...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="matricula-curso">Curso *</label>
+            <select id="matricula-curso" name="cursoId" required>
+              <option value="">Seleccione un curso...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="matricula-fecha">Fecha de matrícula</label>
+            <input type="date" id="matricula-fecha" name="fechaMatricula" required />
+          </div>
+          <div class="form-group form-actions">
+            <button type="submit" class="btn">Registrar matrícula</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Matrículas registradas</h2>
+          <p class="muted">GET /matriculas · verifique la persistencia en db.json</p>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Aprendiz</th>
+                <th>Curso</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="matriculas-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- Vista: Historial de notas                                      -->
+    <!-- ============================================================ -->
+    <section id="view-notas" class="view hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Historial de calificaciones</h2>
+          <p class="muted">GET /calificaciones · las notas inferiores a 3.0 se resaltan en rojo</p>
+        </div>
+        <p id="notas-resumen" class="summary"></p>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Aprendiz</th>
+                <th>Curso</th>
+                <th>Nota</th>
+                <th>Observación</th>
+                <th>Fecha</th>
+              </tr>
+            </thead>
+            <tbody id="calificaciones-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- Vista: Administración general (CRUD de las seis entidades)     -->
+    <!-- ============================================================ -->
+    <section id="view-admin" class="view hidden">
+      <div class="card">
+        <div class="selector">
+          <label for="crud-recurso"><strong>Entidad:</strong></label>
+          <select id="crud-recurso">
+            <option value="programas">Programas</option>
+            <option value="aprendices">Aprendices</option>
+            <option value="instructores">Instructores</option>
+            <option value="cursos">Cursos</option>
+            <option value="matriculas">Matrículas</option>
+            <option value="calificaciones">Calificaciones</option>
+          </select>
+        </div>
+
+        <form id="crud-form" class="crud-form"></form>
+
+        <div class="table-responsive">
+          <table>
+            <thead id="crud-thead"></thead>
+            <tbody id="crud-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="crud-detalle" class="detalle" hidden>
+          <h2>Detalle del registro</h2>
+          <pre id="crud-detalle-contenido"></pre>
+          <button type="button" class="btn-cancel" id="btn-cerrar-detalle">Cerrar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- Panel de protocolo HTTP                                        -->
+    <!-- ============================================================ -->
+    <footer class="card http-panel">
+      <div class="card-header">
+        <h2>Registro de peticiones HTTP</h2>
+        <p class="muted">Últimas 8 solicitudes enviadas a la API y su código de estado</p>
+      </div>
+      <ol id="http-log" class="http-log"></ol>
+    </footer>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- Modal: nuevo aprendiz                                          -->
+  <!-- ============================================================== -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title">Nuevo aprendiz</h2>
+        <button id="btn-cerrar-modal" class="btn-icon" aria-label="Cerrar">&times;</button>
+      </div>
+      <form id="form-aprendiz">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="field-documento">Documento *</label>
+            <input type="text" id="field-documento" name="documento" required placeholder="Ej. 1001234567" />
+          </div>
+          <div class="form-group">
+            <label for="field-nombres">Nombres *</label>
+            <input type="text" id="field-nombres" name="nombres" required placeholder="Ej. Juan David" />
+          </div>
+          <div class="form-group">
+            <label for="field-apellidos">Apellidos *</label>
+            <input type="text" id="field-apellidos" name="apellidos" required placeholder="Ej. Pérez López" />
+          </div>
+          <div class="form-group">
+            <label for="field-correo">Correo electrónico *</label>
+            <input type="email" id="field-correo" name="correo" required placeholder="juan.perez@example.com" />
+          </div>
+          <div class="form-group">
+            <label for="field-telefono">Teléfono</label>
+            <input type="tel" id="field-telefono" name="telefono" placeholder="Ej. 3001234567" />
+          </div>
+          <div class="form-group">
+            <label for="field-fechaNacimiento">Fecha de nacimiento</label>
+            <input type="date" id="field-fechaNacimiento" name="fechaNacimiento" />
+          </div>
+          <div class="form-group">
+            <label for="field-ciudad">Ciudad</label>
+            <input type="text" id="field-ciudad" name="ciudad" placeholder="Ej. Neiva" />
+          </div>
+          <div class="form-group">
+            <label for="field-estado">Estado</label>
+            <select id="field-estado" name="estado">
+              <option value="Activo">Activo</option>
+              <option value="Inactivo">Inactivo</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancelar-modal" class="btn btn-secondary">Cancelar</button>
+          <button type="submit" id="btn-guardar-aprendiz" class="btn">Guardar aprendiz</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

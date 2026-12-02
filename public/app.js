@@ -1,293 +1,356 @@
-// ============================================================
-// RESPONSABILIDAD: lógica de la interfaz (CRUD dinámico)
-// ============================================================
+/**
+ * app.js — Lógica de interfaz (controladores).
+ *
+ * Orquesta el estado de la aplicación, reacciona a los eventos del usuario
+ * y decide qué mostrar según la respuesta de la API.
+ */
 
-// ---------- CONFIGURACIÓN DE CADA ENTIDAD ----------
-const CONFIG = {
-    programas: {
-        campos: [
-            { name: 'nombre',   type: 'text',   label: 'Nombre',   required: true },
-            { name: 'codigo',   type: 'text',   label: 'Código',   required: true },
-            { name: 'nivel',    type: 'text',   label: 'Nivel',    required: true },
-            { name: 'duracion', type: 'number', label: 'Duración', required: true },
-            { name: 'estado',   type: 'select', label: 'Estado',   required: true,
-              options: [
-                { value: 'true',  text: 'Activo' },
-                { value: 'false', text: 'Inactivo' }
-              ] }
-        ],
-        columnas: ['id', 'nombre', 'codigo', 'nivel', 'duracion', 'estado']
-    },
-    aprendices: {
-        campos: [
-            { name: 'documento',       type: 'text',  label: 'Documento',  required: true },
-            { name: 'nombres',         type: 'text',  label: 'Nombres',    required: true },
-            { name: 'apellidos',       type: 'text',  label: 'Apellidos',  required: true },
-            { name: 'correo',          type: 'email', label: 'Correo',     required: true },
-            { name: 'telefono',        type: 'text',  label: 'Teléfono',   required: true },
-            { name: 'fechaNacimiento', type: 'date',  label: 'Nacimiento', required: true },
-            { name: 'ciudad',          type: 'text',  label: 'Ciudad',     required: true },
-            { name: 'estado',          type: 'select', label: 'Estado', required: true,
-              options: [
-                { value: 'Activo',   text: 'Activo' },
-                { value: 'Inactivo', text: 'Inactivo' }
-              ] }
-        ],
-        columnas: ['id', 'documento', 'nombres', 'apellidos', 'correo', 'telefono', 'fechaNacimiento', 'ciudad', 'estado']
-    },
-    instructores: {
-        campos: [
-            { name: 'documento',    type: 'text',  label: 'Documento',    required: true },
-            { name: 'nombres',      type: 'text',  label: 'Nombres',      required: true },
-            { name: 'apellidos',    type: 'text',  label: 'Apellidos',    required: true },
-            { name: 'correo',       type: 'email', label: 'Correo',       required: true },
-            { name: 'especialidad', type: 'text',  label: 'Especialidad', required: true },
-            { name: 'estado',       type: 'select', label: 'Estado', required: true,
-              options: [
-                { value: 'true',  text: 'Activo' },
-                { value: 'false', text: 'Inactivo' }
-              ] }
-        ],
-        columnas: ['id', 'documento', 'nombres', 'apellidos', 'correo', 'especialidad', 'estado']
-    },
-    cursos: {
-        campos: [
-            { name: 'nombre',       type: 'text',   label: 'Nombre',       required: true },
-            { name: 'descripcion',  type: 'text',   label: 'Descripción',  required: true },
-            { name: 'horas',        type: 'number', label: 'Horas',        required: true },
-            { name: 'instructorId', type: 'number', label: 'ID Instructor', required: true },
-            { name: 'estado',       type: 'select', label: 'Estado', required: true,
-              options: [
-                { value: 'Disponible', text: 'Disponible' },
-                { value: 'Cerrado',    text: 'Cerrado' }
-              ] }
-        ],
-        columnas: ['id', 'nombre', 'descripcion', 'horas', 'instructorId', 'estado']
-    },
-    matriculas: {
-        campos: [
-            { name: 'aprendizId',     type: 'number', label: 'ID Aprendiz', required: true },
-            { name: 'cursoId',        type: 'number', label: 'ID Curso',    required: true },
-            { name: 'fechaMatricula', type: 'date',   label: 'Fecha Matrícula', required: true },
-            { name: 'estado',         type: 'select', label: 'Estado', required: true,
-              options: [
-                { value: 'Matriculado', text: 'Matriculado' },
-                { value: 'Retirado',    text: 'Retirado' },
-                { value: 'Finalizado',  text: 'Finalizado' }
-              ] }
-        ],
-        columnas: ['id', 'aprendizId', 'cursoId', 'fechaMatricula', 'estado']
-    },
-    calificaciones: {
-        campos: [
-            { name: 'matriculaId', type: 'number', label: 'ID Matrícula', required: true },
-            { name: 'nota',        type: 'number', label: 'Nota (0-5)',   required: true },
-            { name: 'observacion', type: 'text',   label: 'Observación',  required: true },
-            { name: 'fecha',       type: 'date',   label: 'Fecha',        required: true }
-        ],
-        columnas: ['id', 'matriculaId', 'nota', 'observacion', 'fecha']
-    }
+import * as api from "./api.js";
+import * as ui from "./ui.js";
+import { iniciarCrud, recargarCrud } from "./crud.js";
+
+/* ------------------------------------------------------------------ */
+/* Estado de la aplicación                                             */
+/* ------------------------------------------------------------------ */
+
+const state = {
+  aprendices: [],
+  programas: [],
+  cursos: [],
+  instructores: [],
+  matriculas: [],
+  calificaciones: [],
 };
 
-// ---------- ESTADO GLOBAL ----------
-let recursoActual = 'programas';
-let idEdicion = null;
-let cache = [];
+/* ------------------------------------------------------------------ */
+/* Carga y renderizado                                                 */
+/* ------------------------------------------------------------------ */
 
-// ---------- REFERENCIAS AL DOM ----------
-const selectRecurso    = document.getElementById('recurso');
-const form             = document.getElementById('form');
-const thead            = document.getElementById('thead');
-const tbody            = document.getElementById('tbody');
-const detalle          = document.getElementById('detalle');
-const detalleContenido = document.getElementById('detalleContenido');
-const btnCerrarDetalle = document.getElementById('btnCerrarDetalle');
-
-// ============================================================
-// FUNCIONES
-// ============================================================
-
-/** Cambia de entidad y recarga todo. */
-function cambiarEntidad() {
-    recursoActual = selectRecurso.value;
-    idEdicion = null;
-    detalle.hidden = true;
-    construirFormulario();
-    cargarTabla();
+function renderTodo() {
+  ui.renderAprendices(aplicarFiltro());
+  ui.renderAprendicesStats(state.aprendices);
+  ui.renderOferta(state);
+  ui.llenarSelectAprendices(state.aprendices);
+  ui.llenarSelectCursos(state.cursos);
+  ui.renderMatriculas(state.matriculas, state);
+  ui.renderCalificaciones(state.calificaciones, state);
 }
 
-/** Construye el formulario según los campos de la entidad actual. */
-function construirFormulario() {
-    form.innerHTML = '';
+async function cargarTodo({ mostrarAlerta = false } = {}) {
+  ui.setConnectionState("pending", "Conectando con la API...");
 
-    CONFIG[recursoActual].campos.forEach(campo => {
-        let input;
+  try {
+    const [aprendices, programas, cursos, instructores, matriculas, calificaciones] =
+      await Promise.all([
+        api.listarAprendices(),
+        api.listarProgramas(),
+        api.listarCursos(),
+        api.listarInstructores(),
+        api.listarMatriculas(),
+        api.listarCalificaciones(),
+      ]);
 
-        if (campo.type === 'select') {
-            const opciones = campo.options
-                .map(op => `<option value="${op.value}">${op.text}</option>`)
-                .join('');
-            input = `<select name="${campo.name}" ${campo.required ? 'required' : ''}>${opciones}</select>`;
-        } else {
-            input = `<input name="${campo.name}" type="${campo.type}" placeholder="${campo.label}" ${campo.required ? 'required' : ''} />`;
-        }
+    [aprendices, programas, cursos, instructores, matriculas, calificaciones].forEach(
+      ui.registrarExito,
+    );
 
-        form.innerHTML += input;
-    });
+    state.aprendices = aprendices.data;
+    state.programas = programas.data;
+    state.cursos = cursos.data;
+    state.instructores = instructores.data;
+    state.matriculas = matriculas.data;
+    state.calificaciones = calificaciones.data;
 
-    // Botones
-    form.innerHTML += `
-        <button type="submit">${idEdicion ? 'Actualizar' : 'Guardar'}</button>
-        <button type="button" class="btn-cancel" id="btnCancelar">Cancelar</button>
-    `;
+    renderTodo();
+    ui.setConnectionState("ok", "API conectada · puerto 3000");
 
-    document.getElementById('btnCancelar').addEventListener('click', cancelarEdicion);
-
-    // Si estamos editando, rellenar campos
-    if (idEdicion !== null) {
-        const item = cache.find(x => x.id === idEdicion);
-        if (item) rellenarFormulario(item);
+    if (mostrarAlerta) {
+      ui.mostrarAlerta({
+        variant: "success",
+        status: 200,
+        message: "Datos actualizados desde la API correctamente.",
+      });
     }
+  } catch (error) {
+    ui.manejarError(error, "No se pudo cargar la información inicial.");
+  }
 }
 
-/** Construye los encabezados de la tabla. */
-function construirTabla() {
-    const columnas = CONFIG[recursoActual].columnas;
-
-    thead.innerHTML = '<tr>' +
-        columnas.map(col => `<th>${col}</th>`).join('') +
-        '<th>Acciones</th></tr>';
+/** Recarga aprendices tras una mutación (evidencia de persistencia real). */
+async function recargarAprendices() {
+  const respuesta = await api.listarAprendices();
+  ui.registrarExito(respuesta);
+  state.aprendices = respuesta.data;
+  ui.renderAprendices(aplicarFiltro());
+  ui.renderAprendicesStats(state.aprendices);
+  ui.llenarSelectAprendices(state.aprendices);
 }
 
-/** Guarda (POST si es nuevo, PUT si es edición). */
-async function guardar(e) {
-    e.preventDefault();
+async function recargarMatriculas() {
+  const respuesta = await api.listarMatriculas();
+  ui.registrarExito(respuesta);
+  state.matriculas = respuesta.data;
+  ui.renderMatriculas(state.matriculas, state);
+}
 
-    const datos = {};
+/* ------------------------------------------------------------------ */
+/* Filtro de búsqueda                                                  */
+/* ------------------------------------------------------------------ */
 
-    CONFIG[recursoActual].campos.forEach(campo => {
-        let valor = form.querySelector(`[name="${campo.name}"]`).value;
+const normalizar = (texto) =>
+  String(texto ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 
-        if (campo.type === 'number') valor = Number(valor);
+function aplicarFiltro() {
+  const entrada = document.getElementById("search-input");
+  const termino = normalizar(entrada?.value.trim());
+  if (!termino) return state.aprendices;
 
-        if ((recursoActual === 'programas' || recursoActual === 'instructores') && campo.name === 'estado') {
-            valor = valor === 'true';
-        }
+  return state.aprendices.filter((aprendiz) =>
+    normalizar(
+      `${aprendiz.documento} ${aprendiz.nombres} ${aprendiz.apellidos} ${aprendiz.ciudad} ${aprendiz.correo}`,
+    ).includes(termino),
+  );
+}
 
-        datos[campo.name] = valor;
+/* ------------------------------------------------------------------ */
+/* Aprendices: POST, PATCH y DELETE                                    */
+/* ------------------------------------------------------------------ */
+
+async function registrarAprendiz(evento) {
+  evento.preventDefault();
+
+  const documento = document.getElementById("field-documento").value.trim();
+  const datos = {
+    documento,
+    nombres: document.getElementById("field-nombres").value.trim(),
+    apellidos: document.getElementById("field-apellidos").value.trim(),
+    correo: document.getElementById("field-correo").value.trim(),
+    telefono: document.getElementById("field-telefono").value.trim(),
+    fechaNacimiento: document.getElementById("field-fechaNacimiento").value,
+    ciudad: document.getElementById("field-ciudad").value.trim(),
+    estado: document.getElementById("field-estado").value,
+  };
+
+  ui.setGuardando(true);
+  try {
+    // Validación previa: el documento no puede estar registrado.
+    // Se compara contra la colección completa (json-server no filtra por campos numéricos).
+    const existentes = await api.listarAprendices();
+    ui.registrarExito(existentes);
+
+    const duplicado = existentes.data.some(
+      (aprendiz) => String(aprendiz.documento).trim() === documento,
+    );
+
+    if (duplicado) {
+      ui.mostrarAlerta({
+        variant: "error",
+        status: 400,
+        message: `El documento ${documento} ya está registrado. La petición POST no fue enviada.`,
+      });
+      return;
+    }
+
+    const creado = await api.crearAprendiz(datos);
+    ui.registrarExito(creado);
+    ui.mostrarAlerta({
+      variant: "success",
+      status: creado.status,
+      message: `Aprendiz ${datos.nombres} ${datos.apellidos} registrado correctamente (POST).`,
+    });
+    ui.cerrarModal();
+    await recargarAprendices();
+  } catch (error) {
+    ui.manejarError(error, "No se pudo registrar el aprendiz.");
+  } finally {
+    ui.setGuardando(false);
+  }
+}
+
+async function alternarEstadoAprendiz(id) {
+  const aprendiz = state.aprendices.find((item) => String(item.id) === String(id));
+  if (!aprendiz) return;
+
+  const nuevoEstado = aprendiz.estado === "Activo" ? "Inactivo" : "Activo";
+  try {
+    const respuesta = await api.cambiarEstadoAprendiz(id, nuevoEstado);
+    ui.registrarExito(respuesta);
+    ui.mostrarAlerta({
+      variant: "success",
+      status: respuesta.status,
+      message: `Estado de ${aprendiz.nombres} ${aprendiz.apellidos} actualizado a ${nuevoEstado} (PATCH).`,
+    });
+    await recargarAprendices();
+  } catch (error) {
+    ui.manejarError(error, "No se pudo actualizar el estado del aprendiz.");
+  }
+}
+
+async function eliminarAprendiz(id) {
+  const aprendiz = state.aprendices.find((item) => String(item.id) === String(id));
+  if (!aprendiz) return;
+
+  const confirmado = window.confirm(
+    `¿Eliminar definitivamente a ${aprendiz.nombres} ${aprendiz.apellidos} (documento ${aprendiz.documento})?`,
+  );
+  if (!confirmado) {
+    ui.mostrarAlerta({ variant: "info", message: "Eliminación cancelada por el usuario." });
+    return;
+  }
+
+  try {
+    const respuesta = await api.eliminarAprendiz(id);
+    ui.registrarExito(respuesta);
+    ui.mostrarAlerta({
+      variant: "success",
+      status: respuesta.status,
+      message: `Aprendiz ${aprendiz.nombres} ${aprendiz.apellidos} eliminado correctamente (DELETE).`,
+    });
+    await recargarAprendices();
+  } catch (error) {
+    ui.manejarError(error, "No se pudo eliminar el aprendiz.");
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Matrículas                                                          */
+/* ------------------------------------------------------------------ */
+
+async function registrarMatricula(evento) {
+  evento.preventDefault();
+
+  const aprendizId = document.getElementById("matricula-aprendiz").value;
+  const cursoId = document.getElementById("matricula-curso").value;
+  const fechaMatricula = document.getElementById("matricula-fecha").value;
+
+  if (!aprendizId || !cursoId) {
+    ui.mostrarAlerta({
+      variant: "error",
+      status: 400,
+      message: "Debe seleccionar un aprendiz y un curso.",
+    });
+    return;
+  }
+
+  try {
+    const existentes = await api.listarMatriculas();
+    ui.registrarExito(existentes);
+
+    const duplicada = existentes.data.some(
+      (matricula) =>
+        String(matricula.aprendizId) === String(aprendizId) &&
+        String(matricula.cursoId) === String(cursoId),
+    );
+
+    if (duplicada) {
+      ui.mostrarAlerta({
+        variant: "error",
+        status: 400,
+        message: "El aprendiz ya tiene una matrícula en ese curso. La petición POST no fue enviada.",
+      });
+      return;
+    }
+
+    const creada = await api.crearMatricula({
+      aprendizId,
+      cursoId,
+      fechaMatricula,
+      estado: "Matriculado",
+    });
+    ui.registrarExito(creada);
+    ui.mostrarAlerta({
+      variant: "success",
+      status: creada.status,
+      message: "Matrícula registrada correctamente (POST).",
     });
 
-    const base = `../api/api.php?recurso=${recursoActual}`;
-    const url = idEdicion ? `${base}&id=${idEdicion}` : base;
-    const metodo = idEdicion ? 'PUT' : 'POST';
-
-    await fetch(url, {
-        method: metodo,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(datos)
-    });
-
-    cancelarEdicion();
-    cargarTabla();
+    evento.target.reset();
+    document.getElementById("matricula-fecha").value = new Date().toISOString().slice(0, 10);
+    await recargarMatriculas();
+    await recargarCrud();
+  } catch (error) {
+    ui.manejarError(error, "No se pudo registrar la matrícula.");
+  }
 }
 
-/** Carga la tabla con los datos actuales. */
-async function cargarTabla() {
-    const res = await fetch(`../api/api.php?recurso=${recursoActual}`);
-    cache = await res.json();
+/* ------------------------------------------------------------------ */
+/* Prueba controlada de 404 Not Found                                  */
+/* ------------------------------------------------------------------ */
 
-    construirTabla();
-    tbody.innerHTML = '';
-
-    cache.forEach(item => {
-        const fila = CONFIG[recursoActual].columnas
-            .map(col => `<td>${item[col]}</td>`)
-            .join('');
-
-        tbody.innerHTML += `
-            <tr>
-                ${fila}
-                <td class="acciones">
-                    <button class="btn-ver"    data-id="${item.id}">Ver</button>
-                    <button class="btn-edit"   data-id="${item.id}">Editar</button>
-                    <button class="btn-danger" data-id="${item.id}">Eliminar</button>
-                </td>
-            </tr>`;
-    });
-
-    // Asignar eventos a los botones generados
-    tbody.querySelectorAll('.btn-ver').forEach(btn => {
-        btn.addEventListener('click', () => ver(Number(btn.dataset.id)));
-    });
-    tbody.querySelectorAll('.btn-edit').forEach(btn => {
-        btn.addEventListener('click', () => editar(Number(btn.dataset.id)));
-    });
-    tbody.querySelectorAll('.btn-danger').forEach(btn => {
-        btn.addEventListener('click', () => eliminar(Number(btn.dataset.id)));
-    });
+async function probarRecursoInexistente() {
+  try {
+    const respuesta = await api.consultarRecursoInexistente();
+    ui.registrarExito(respuesta);
+    ui.mostrarAlerta({ variant: "info", status: respuesta.status, message: "El recurso consultado existe." });
+  } catch (error) {
+    ui.manejarError(
+      error,
+      "Prueba controlada de error:",
+    );
+  }
 }
 
-/** Consulta un registro individual y lo muestra en el detalle. */
-async function ver(id) {
-    const res = await fetch(`../api/api.php?recurso=${recursoActual}&id=${id}`);
-    const item = await res.json();
+/* ------------------------------------------------------------------ */
+/* Eventos y arranque                                                  */
+/* ------------------------------------------------------------------ */
 
-    detalleContenido.textContent = JSON.stringify(item, null, 2);
-    detalle.hidden = false;
-    detalle.scrollIntoView({ behavior: 'smooth' });
-}
+function conectarEventos() {
+  document.getElementById("btn-recargar").addEventListener("click", () => cargarTodo({ mostrarAlerta: true }));
+  document.getElementById("btn-nuevo-aprendiz").addEventListener("click", ui.abrirModal);
+  document.getElementById("btn-cerrar-modal").addEventListener("click", ui.cerrarModal);
+  document.getElementById("btn-cancelar-modal").addEventListener("click", ui.cerrarModal);
+  document.getElementById("modal-backdrop").addEventListener("click", (evento) => {
+    if (evento.target.id === "modal-backdrop") ui.cerrarModal();
+  });
+  document.getElementById("form-aprendiz").addEventListener("submit", registrarAprendiz);
+  document.getElementById("form-matricula").addEventListener("submit", registrarMatricula);
+  document.getElementById("btn-probar-404").addEventListener("click", probarRecursoInexistente);
 
-/** Activa el modo edición para un registro. */
-function editar(id) {
-    idEdicion = id;
-    construirFormulario();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
+  document.getElementById("search-input").addEventListener("input", () => {
+    ui.renderAprendices(aplicarFiltro());
+  });
 
-/** Rellena el formulario con los datos del registro. */
-function rellenarFormulario(item) {
-    CONFIG[recursoActual].campos.forEach(campo => {
-        const input = form.querySelector(`[name="${campo.name}"]`);
-        if (!input) return;
+  // Delegación de eventos para las acciones de cada fila.
+  document.getElementById("aprendices-body").addEventListener("click", (evento) => {
+    const boton = evento.target.closest("button[data-action]");
+    if (!boton) return;
+    const { action, id } = boton.dataset;
+    if (action === "toggle") alternarEstadoAprendiz(id);
+    if (action === "delete") eliminarAprendiz(id);
+  });
 
-        let valor = item[campo.name];
-
-        if ((recursoActual === 'programas' || recursoActual === 'instructores') && campo.name === 'estado') {
-            valor = valor ? 'true' : 'false';
-        }
-
-        input.value = valor;
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      ui.activarVista(tab.dataset.view);
+      if (tab.dataset.view === "admin") recargarCrud();
     });
+  });
+
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") ui.cerrarModal();
+  });
 }
 
-/** Cancela la edición y limpia el formulario. */
-function cancelarEdicion() {
-    idEdicion = null;
-    construirFormulario();
+/** Pestaña solicitada por enlace directo (`?view=notas`), si es válida. */
+function vistaInicial() {
+  const permitidas = ["aprendices", "oferta", "matriculas", "notas", "admin"];
+  const solicitada = new URLSearchParams(window.location.search).get("view");
+  return permitidas.includes(solicitada) ? solicitada : "aprendices";
 }
 
-/** Elimina un registro. */
-async function eliminar(id) {
-    if (!confirm('¿Eliminar este registro?')) return;
+function iniciar() {
+  document.getElementById("matricula-fecha").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("api-base-url").textContent = api.API_BASE_URL;
+  conectarEventos();
 
-    await fetch(`../api/api.php?recurso=${recursoActual}&id=${id}`, {
-        method: 'DELETE'
-    });
-
-    cargarTabla();
+  const vista = vistaInicial();
+  ui.activarVista(vista);
+  iniciarCrud();
+  if (vista === "admin") recargarCrud();
+  cargarTodo();
 }
 
-// ============================================================
-// EVENTOS GLOBALES
-// ============================================================
-selectRecurso.addEventListener('change', cambiarEntidad);
-form.addEventListener('submit', guardar);
-btnCerrarDetalle.addEventListener('click', () => {
-    detalle.hidden = true;
-});
-
-// ============================================================
-// ARRANQUE
-// ============================================================
-construirFormulario();
-cargarTabla();
+iniciar();
