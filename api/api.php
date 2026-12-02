@@ -30,7 +30,7 @@ switch ($metodo) {
         // Si viene ?id=1, devuelve ese registro
         if ($id !== null) {
             foreach ($items as $item) {
-                if ($item['id'] === $id) {
+                if (is_numeric($item['id']) && (int)$item['id'] === $id) {
                     responder($item);
                 }
             }
@@ -54,7 +54,8 @@ switch ($metodo) {
         // Calcular el siguiente ID
         $maxId = 0;
         foreach ($items as $item) {
-            if ($item['id'] > $maxId) $maxId = $item['id'];
+            $itemId = filter_var($item['id'], FILTER_VALIDATE_INT);
+            if ($itemId !== false && $itemId > $maxId) $maxId = $itemId;
         }
         $datos['id'] = $maxId + 1;
 
@@ -82,10 +83,41 @@ switch ($metodo) {
         $encontrado = false;
 
         foreach ($db[$recurso] as $i => $item) {
-            if ($item['id'] === $id) {
+            if (is_numeric($item['id']) && (int)$item['id'] === $id) {
                 // Mezclar datos viejos con nuevos
                 $db[$recurso][$i] = array_merge($item, $datos);
                 $db[$recurso][$i]['id'] = $id; // El ID nunca cambia
+                $actualizado = $db[$recurso][$i];
+                $encontrado = true;
+                break;
+            }
+        }
+
+        if (!$encontrado) {
+            responderError("No existe $recurso con id $id", 404);
+        }
+
+        guardarDB($db);
+        responder(['mensaje' => 'Actualizado', 'item' => $actualizado]);
+        break;
+
+    // ==================== PATCH ====================
+    case 'PATCH':
+        if ($id === null) {
+            responderError('Falta el id');
+        }
+
+        $datos = json_decode(file_get_contents('php://input'), true);
+        if (!$datos) {
+            responderError('Body inválido');
+        }
+
+        $encontrado = false;
+
+        foreach ($db[$recurso] as $i => $item) {
+            if (is_numeric($item['id']) && (int)$item['id'] === $id) {
+                $db[$recurso][$i] = array_merge($item, $datos);
+                $db[$recurso][$i]['id'] = $item['id'];
                 $actualizado = $db[$recurso][$i];
                 $encontrado = true;
                 break;
@@ -110,7 +142,7 @@ switch ($metodo) {
         $encontrado = false;
 
         foreach ($items as $item) {
-            if ($item['id'] === $id) {
+            if (is_numeric($item['id']) && (int)$item['id'] === $id) {
                 $encontrado = true;
                 continue; // Saltar este item = eliminarlo
             }

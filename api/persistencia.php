@@ -9,7 +9,7 @@
  * Si el archivo no existe, devuelve un array vacío.
  */
 function leerDB() {
-    $ruta = __DIR__ . '/../data/database.json';
+    $ruta = __DIR__ . '/../db.json';
 
     if (!file_exists($ruta)) {
         return [];
@@ -25,7 +25,7 @@ function leerDB() {
  * Recibe un array y lo guarda en database.json con formato legible.
  */
 function guardarDB($datos) {
-    $ruta = __DIR__ . '/../data/database.json';
+    $ruta = __DIR__ . '/../db.json';
 
     $json = json_encode($datos, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     file_put_contents($ruta, $json);
