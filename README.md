@@ -1,191 +1,241 @@
-# EduCore
+# EduCore · Gestión Académica
 
-<div align="center">
+Cliente web (HTML, CSS y JavaScript sin framework) que consume una **API REST simulada con
+`json-server`** para administrar las seis entidades del sistema académico: `programas`,
+`aprendices`, `instructores`, `cursos`, `matriculas` y `calificaciones`.
 
-**El núcleo de la gestión académica.**
+El proyecto está dividido en capas para evitar el "código espagueti":
 
-Solución Full Stack (API REST + Frontend dinámico) para la administración de programas, aprendices, instructores, cursos, matrículas y calificaciones.
-
-[![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/es/docs/Web/JavaScript)
-
-</div>
-
----
-
-## 1. Descripción del proyecto
-
-**EduCore** es una aplicación web desarrollada para gestionar las diferentes entidades de un entorno educativo.
-
-El sistema cuenta con una arquitectura que separa las responsabilidades del backend, frontend y almacenamiento de datos. Utiliza persistencia mediante archivos JSON y una interfaz dinámica que permite administrar seis entidades diferentes desde un único formulario y una única tabla, cuyos campos y columnas se adaptan automáticamente según la entidad seleccionada.
-
-### Objetivos del proyecto
-
-- Implementar un CRUD completo (Crear, Leer, Actualizar y Eliminar).
-- Utilizar correctamente los métodos HTTP: `GET`, `POST`, `PUT` y `DELETE`.
-- Simular una base de datos NoSQL mediante persistencia en archivos.
-- Separar las responsabilidades entre backend, frontend y almacenamiento de datos.
-- Implementar una interfaz dinámica para administrar las seis entidades del sistema.
+| Archivo | Responsabilidad |
+| --- | --- |
+| `public/index.html` | Estructura de las vistas (HTML semántico). |
+| `public/estilos.css` | Presentación y estilos (sin lógica). |
+| `public/api.js` | **Solo** consumo de la API REST (`fetch`, `HttpError`, endpoints). |
+| `public/ui.js` | Renderizado en el DOM, alertas, badges y panel de protocolo HTTP. |
+| `public/app.js` | Lógica de interfaz: estado, controladores y eventos. |
+| `public/crud.js` | CRUD dinámico de las seis entidades (administración general). |
 
 ---
 
-## 2. Tecnologías utilizadas
+## 1. Requisitos
 
-| Tecnología | Descripción |
-|---|---|
-| Node.js | Entorno de ejecución del backend. |
-| Express | Framework utilizado para gestionar el servidor y la API REST. |
-| JavaScript | Lenguaje utilizado para la lógica del backend y frontend. |
-| JSON | Formato utilizado para almacenar la información. |
-| HTML | Estructura de la interfaz de usuario. |
-| CSS | Estilos y diseño visual de la aplicación. |
-| Fetch API | Comunicación entre el frontend y el backend. |
+- [Node.js](https://nodejs.org/) 18 o superior (incluye `npm`).
+- Un navegador moderno (Firefox, Chrome o Edge).
+
+> ⚠️ El cliente usa **módulos ES** (`<script type="module">`), por lo que **no funciona abriendo
+> `index.html` con `file://`**. Debe servirse por HTTP; el script `npm start` ya lo hace.
 
 ---
 
-## 3. Estructura del proyecto
-
-El proyecto está organizado bajo el principio de **Responsabilidad Única (SRP)**, procurando que cada archivo tenga una función específica dentro de la aplicación.
-
-```text
-educore/
-│
-├── data/
-│   └── database.json       # Almacenamiento de datos
-│
-├── public/                 # Frontend (capa de presentación)
-│   ├── app.html            # Estructura de la interfaz
-│   ├── estilos.css         # Estilos y diseño visual
-│   └── app.js              # Lógica del cliente
-│
-├── server.js               # Servidor Express y API REST
-├── package.json            # Dependencias del proyecto
-└── README.md               # Documentación del proyecto
-```
-
----
-
-## 4. Descripción de archivos y funciones
-
-### 4.1. `server.js` — Backend
-
-Es el archivo principal de la aplicación. Utiliza Node.js y Express para iniciar el servidor, gestionar las peticiones HTTP y ejecutar las operaciones correspondientes de la API.
-
-**Funciones principales:**
-
-- **`leerDB()`**: Lee el archivo `data/database.json`, convierte su contenido en un objeto de JavaScript y lo devuelve. Si el archivo no existe, retorna un objeto vacío.
-
-- **`guardarDB(data)`**: Recibe un objeto con los datos actualizados y reescribe el archivo `database.json`, utilizando `JSON.stringify` para almacenar la información con un formato legible.
-
-- **Ruta `/api/api.php` (`app.all`)**: Funciona como enrutador principal de la API. Recibe las peticiones HTTP y evalúa, mediante condicionales, el método HTTP (`req.method`) y el parámetro `recurso` (`req.query.recurso`) para ejecutar las operaciones CRUD correspondientes y responder en formato JSON.
-
-### 4.2. `public/app.html` — Estructura del frontend
-
-Contiene la estructura HTML de la interfaz de usuario.
-
-Sus elementos principales son:
-
-- Un elemento `<select>` para seleccionar la entidad que se desea administrar.
-- Un `<form>` vacío que se completa dinámicamente mediante JavaScript.
-- Una `<table>` para mostrar los registros.
-- Un `<div>` oculto para visualizar los detalles de un registro individual.
-
-Este archivo contiene únicamente la estructura de la interfaz, sin lógica JavaScript ni estilos CSS embebidos.
-
-### 4.3. `public/estilos.css` — Estilos del frontend
-
-Contiene los estilos visuales de la aplicación.
-
-Se encarga de definir:
-
-- Paleta de colores.
-- Tipografías.
-- Márgenes y espaciados.
-- Diseño de tablas.
-- Apariencia de botones y formularios.
-- Diseño responsivo de la interfaz.
-
-### 4.4. `public/app.js` — Lógica del frontend
-
-Es el archivo encargado de gestionar la interactividad de la aplicación y la comunicación con el backend.
-
-Utiliza el objeto `CONFIG` para definir cómo deben construirse los formularios y las tablas de cada entidad.
-
-**Funciones y elementos principales:**
-
-- **`const CONFIG`**: Objeto que contiene la configuración de las seis entidades. Define los campos (`campos`) que debe tener cada formulario y las columnas (`columnas`) que se muestran en las tablas.
-
-- **`cambiarEntidad()`**: Se ejecuta cuando cambia la entidad seleccionada en el elemento `<select>`. Actualiza la variable global `recursoActual` y reconstruye el formulario y la tabla.
-
-- **`construirFormulario()`**: Limpia el formulario actual y genera dinámicamente los elementos `<input>` y `<select>` correspondientes a la entidad seleccionada, utilizando su configuración en `CONFIG`.
-
-- **`cargarTabla()`**: Realiza una petición `GET` mediante Fetch API para obtener los registros del servidor. Posteriormente, genera las filas de la tabla y asigna los botones de visualizar, editar y eliminar.
-
-- **`guardar(event)`**: Captura el envío del formulario, recoge los datos, realiza las conversiones de tipos necesarias (números y booleanos) y envía la información al servidor. Utiliza `POST` para crear registros y `PUT` para actualizar registros existentes.
-
-- **`ver(id)`**: Realiza una petición `GET` utilizando el identificador del registro y muestra su información en formato JSON dentro del contenedor de detalles.
-
-- **`editar(id)`**: Recupera los datos de la caché, los coloca en los campos correspondientes del formulario y modifica el estado de la aplicación para que, al guardar, se utilice el método `PUT`.
-
-- **`eliminar(id)`**: Solicita confirmación mediante `confirm()`. Si el usuario acepta, realiza una petición `DELETE` al servidor y actualiza la tabla.
-
----
-
-## 5. Instalación y ejecución
-
-Para ejecutar EduCore en un entorno local, sigue los pasos descritos a continuación.
-
-### 5.1. Requisitos previos
-
-Antes de comenzar, asegúrate de contar con:
-
-- **Node.js:** versión 14 o superior.
-- **Git:** opcional, necesario si deseas clonar el repositorio.
-
-### 5.2. Clonar el repositorio
-
-Abre una terminal y ejecuta los siguientes comandos:
+## 2. Instalación
 
 ```bash
-git clone https://github.com/TU_USUARIO/educore.git
-cd educore
-```
-
-### 5.3. Instalar dependencias
-
-Instala las dependencias necesarias para ejecutar el proyecto. Este proceso instalará Express, el único paquete requerido.
-
-```bash
+# Desde la raíz del repositorio
 npm install
 ```
 
-### 5.4. Iniciar el servidor
-
-Ejecuta el siguiente comando desde el directorio principal del proyecto:
-
-```bash
-node server.js
-```
-
-Si el servidor inicia correctamente, aparecerá el siguiente mensaje en la consola:
-
-```text
-Servidor corriendo en http://localhost:3000/app.html
-```
-
-### 5.5. Acceder a la aplicación
-
-Una vez iniciado el servidor, abre tu navegador e ingresa a la siguiente dirección:
-
-**http://localhost:3000/app.html**
+Esto instala `json-server` (dependencia de desarrollo) en `node_modules/`.
 
 ---
 
-<div align="center">
+## 3. Ejecución
 
-**EduCore — El núcleo de la gestión académica.**
+### Opción recomendada: un solo proceso (cliente + API)
 
-</div>
+```bash
+npm start
+```
 
+Equivale a:
 
+```bash
+json-server db.json --port 3000 --static public
+```
+
+`json-server` queda **en primer plano en el puerto 3000**, sirve el cliente estático desde
+`public/` y **registra cada petición en la consola**, por ejemplo:
+
+```text
+GET /aprendices 200 8.317 ms - 838
+POST /aprendices 201 14.192 ms - 243
+GET /aprendices/id-inexistente-1796248956874 404 3.427 ms - 2
+DELETE /aprendices/5q3HFUV 200 5.477 ms - 2
+```
+
+Abrir el cliente en: **<http://localhost:3000>**
+
+### Opción de dos procesos (útil para ver ambos logs por separado)
+
+```bash
+# Terminal 1: solo la API REST
+npm run start:api        # json-server db.json --port 3000
+
+# Terminal 2: solo el cliente estático
+npm run start:client     # python3 -m http.server 5500 --directory public
+```
+
+Abrir el cliente en: **<http://localhost:5500>**
+
+### API alternativa en PHP (heredada, no requerida)
+
+El repositorio conserva `api/*.php` como implementación alternativa de la API. Se puede levantar
+con `npm run start:php` (`php -S localhost:8000 -t .`). La API evaluada en esta práctica es la de
+`json-server` sobre `db.json`.
+
+---
+
+## 4. Base de datos simulada
+
+Todos los datos viven en **`db.json`** (raíz del repositorio). Cada operación `POST`, `PUT`,
+`PATCH` o `DELETE` que se realiza desde el cliente **se persiste inmediatamente** en ese archivo.
+
+```json
+{
+  "programas": [ ... ],
+  "aprendices": [ ... ],
+  "instructores": [ ... ],
+  "cursos": [ ... ],
+  "matriculas": [ ... ],
+  "calificaciones": [ ... ]
+}
+```
+
+| Colección | Campos principales |
+| --- | --- |
+| `programas` | `id`, `nombre`, `codigo`, `nivel`, `duracion`, `estado` |
+| `aprendices` | `id`, `documento`, `nombres`, `apellidos`, `correo`, `telefono`, `fechaNacimiento`, `ciudad`, `estado` |
+| `instructores` | `id`, `documento`, `nombres`, `apellidos`, `correo`, `especialidad`, `estado` |
+| `cursos` | `id`, `nombre`, `descripcion`, `horas`, `instructorId`, `estado` |
+| `matriculas` | `id`, `aprendizId`, `cursoId`, `fechaMatricula`, `estado` |
+| `calificaciones` | `id`, `matriculaId`, `nota`, `observacion`, `fecha` |
+
+### Endpoints REST
+
+Para cada colección se exponen las operaciones estándar:
+
+| Método | Ruta | Acción | Código esperado |
+| --- | --- | --- | --- |
+| `GET` | `/aprendices` | Listar | `200 OK` |
+| `GET` | `/aprendices/:id` | Consultar uno | `200 OK` / `404 Not Found` |
+| `POST` | `/aprendices` | Crear | `201 Created` |
+| `PUT` / `PATCH` | `/aprendices/:id` | Actualizar (total / parcial) | `200 OK` |
+| `DELETE` | `/aprendices/:id` | Eliminar | `200 OK` |
+
+(El mismo patrón aplica a `programas`, `instructores`, `cursos`, `matriculas` y `calificaciones`.)
+
+---
+
+## 5. Funcionalidades por fase
+
+### Fase 1 · Servidor y estructura
+
+- `json-server` en primer plano en el puerto **3000** monitoreando cada petición en consola.
+- Separación estricta de responsabilidades (HTML / CSS / consumo de API / lógica de interfaz).
+- Capa de servicio aislada en `api.js`, que normaliza la respuesta y lanza un `HttpError` tipado
+  cuando el código no es `2xx`.
+
+### Fase 2 · Operaciones sobre las entidades
+
+**Aprendices**
+
+- Tabla con `documento`, nombre completo, `ciudad` y `estado`.
+- `POST` con **validación previa**: si el `documento` ya existe, se informa el error y **no se envía**
+  la petición.
+- `PATCH` por fila para alternar `Activo` ↔ `Inactivo`.
+- `DELETE` con **confirmación previa** del usuario (`window.confirm`).
+
+**Oferta académica**
+
+- Tabla de `programas` con `duración` (meses).
+- Tabla de `cursos` con `intensidad horaria` (`horas`) e instructor asignado.
+
+**Matrículas**
+
+- `POST` con listas desplegables (`<select>`) alimentadas dinámicamente desde `/aprendices` y
+  `/cursos`.
+- Validación previa para evitar matricular dos veces al mismo aprendiz en el mismo curso.
+
+**Historial de notas**
+
+- `GET` de `calificaciones` con su `observacion`.
+- Las notas **inferiores a 3.0** se resaltan visualmente (badge y fila en rojo) y se cuenta el total
+  de notas en riesgo.
+
+### Fase 3 · Retroalimentación según el código HTTP
+
+Cada operación refleja el código real devuelto por la API en una franja de estado y en el panel
+inferior **“Registro de peticiones HTTP”**:
+
+- `200 OK` → consultas y actualizaciones.
+- `201 Created` → creación (`POST`).
+- `400 Bad Request` → validaciones locales (documento o matrícula duplicados).
+- `404 Not Found` → prueba controlada con el botón **“Probar 404”**, que consulta un identificador
+  inexistente; la aplicación muestra una alerta amigable y **continúa funcionando**.
+
+---
+
+## 6. Evidencias
+
+### Capturas del cliente
+
+| Vista | Captura |
+| --- | --- |
+| Aprendices (GET + acciones) | ![Aprendices](capturas/01-aprendices.png) |
+| Oferta académica | ![Oferta](capturas/02-oferta-academica.png) |
+| Matrículas | ![Matrículas](capturas/03-matriculas.png) |
+| Historial de notas (nota < 3.0 resaltada) | ![Notas](capturas/04-notas-bajas.png) |
+| Administración general (CRUD de las 6 entidades) | ![Administración](capturas/05-administracion.png) |
+| Error controlado `404 Not Found` | ![404](capturas/06-error-404.png) |
+| Creación exitosa `201 Created` | ![201](capturas/07-post-201.png) |
+| Validación de documento duplicado | ![Duplicado](capturas/08-documento-duplicado.png) |
+
+### Consola del servidor
+
+El archivo [`capturas/consola-servidor.log`](capturas/consola-servidor.log) contiene el log real de
+`json-server` durante la ejecución de las capturas. Extracto:
+
+```text
+GET /aprendices 200 9.317 ms - 838
+POST /aprendices 201 14.192 ms - 243
+GET /aprendices/id-inexistente-1796248956874 404 3.427 ms - 2
+DELETE /aprendices/5q3HFUV 200 5.477 ms - 2
+```
+
+Comparando este log con el panel “Registro de peticiones HTTP” del cliente se comprueba que **cada
+acción de la interfaz genera la petición correspondiente** y que los códigos coinciden
+(`200`, `201`, `404`).
+
+### Persistencia
+
+Para comprobarla: crear, editar o eliminar un registro desde el cliente y abrir `db.json`; el cambio
+ya está escrito en disco. `json-server` reescribe el archivo en cada mutación.
+
+---
+
+## 7. Estructura del repositorio
+
+```text
+EduCore/
+├── db.json                  # Base de datos de json-server (6 colecciones)
+├── package.json             # Scripts de arranque y dependencia json-server
+├── public/                  # Cliente web
+│   ├── index.html           # Vistas
+│   ├── estilos.css          # Presentación
+│   ├── api.js               # Capa de consumo REST (fetch)
+│   ├── ui.js                # Renderizado y mensajes
+│   ├── app.js               # Controladores de la aplicación
+│   └── crud.js              # CRUD dinámico de entidades
+├── api/                     # API alternativa en PHP (heredada)
+│   ├── api.php
+│   ├── persistencia.php
+│   └── respuesta.php
+├── capturas/                # Evidencias (imágenes + log del servidor)
+└── README.md
+```
+
+---
+
+## 8. Historial de Git
+
+El repositorio incluye un historial incremental por fase (`chore`, `feat(api)`, `feat(ui)`,
+`feat(app)`, `test`, `docs`) para que cada etapa del desarrollo sea revisable por separado.
