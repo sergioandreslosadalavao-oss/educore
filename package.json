@@ -1,19 +1,25 @@
 {
-  "name": "sistema_academico",
+  "name": "educore",
   "version": "1.0.0",
-  "description": "",
+  "description": "Sistema de gestión académica: cliente web (HTML, CSS, JavaScript) sobre una API REST simulada con json-server",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "json-server db.json --port 3000 --static public",
+    "start:api": "json-server db.json --port 3000",
+    "start:client": "python3 -m http.server 5500 --directory public",
+    "start:php": "php -S localhost:8000 -t ."
   },
-  "keywords": [],
+  "keywords": [
+    "crud",
+    "json-server",
+    "javascript",
+    "academico",
+    "fetch"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "dependencies": {
-    "express": "^5.3.0"
-  },
   "devDependencies": {
-    "json-server": "^1.0.0-beta.15"
+    "json-server": "^0.17.4"
   }
 }
