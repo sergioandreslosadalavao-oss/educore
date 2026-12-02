@@ -182,14 +182,6 @@ Una vez iniciado el servidor, abre tu navegador e ingresa a la siguiente direcci
 
 ---
 
-## 6. Autor
-
-**[Tu Nombre Completo]**
-
-GitHub: [@TU_USUARIO](https://github.com/TU_USUARIO)
-
----
-
 <div align="center">
 
 **EduCore — El núcleo de la gestión académica.**
