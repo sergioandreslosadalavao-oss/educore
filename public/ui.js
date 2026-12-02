@@ -1,27 +1,22 @@
 /**
- * ui.js — Capa de presentación dinámica (DOM).
- *
- * Responsabilidad única: transformar datos en HTML y reflejar mensajes de estado.
- * No realiza peticiones HTTP ni decide reglas de negocio.
+ * ui.js — Capa de presentación (DOM).
+ * Transforma datos en HTML y muestra mensajes. No realiza peticiones HTTP.
  */
+
+import { ENTIDADES, nombreCompleto } from "./entidades.js";
 
 const STATUS_TEXT = {
   200: "OK",
-  201: "Created",
-  204: "No Content",
-  304: "Not Modified",
-  400: "Bad Request",
-  404: "Not Found",
-  405: "Method Not Allowed",
-  500: "Internal Server Error",
+  201: "Creado",
+  400: "Solicitud inválida",
+  404: "No encontrado",
+  500: "Error interno",
 };
 
-/** Texto legible de un código HTTP: "201 Created". */
-export function describeStatus(status) {
-  return `${status} ${STATUS_TEXT[status] ?? "Respuesta"}`;
-}
+/* ------------------------------------------------------------------ */
+/* Utilidades                                                          */
+/* ------------------------------------------------------------------ */
 
-/** Escapa texto antes de inyectarlo en el DOM. */
 export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => {
     const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -29,7 +24,6 @@ export function escapeHtml(value) {
   });
 }
 
-/** Formatea "2026-11-15" como "15/11/2026". */
 export function formatDate(isoDate) {
   if (!isoDate) return "—";
   const [year, month, day] = String(isoDate).split("-");
@@ -37,40 +31,38 @@ export function formatDate(isoDate) {
   return `${day}/${month}/${year}`;
 }
 
-/** Badge de estado activo/inactivo a partir de un texto o booleano. */
 export function estadoBadge(estado) {
   const activo =
     estado === true ||
     estado === "Activo" ||
     estado === "Disponible" ||
     estado === "Matriculado";
-  return `<span class="badge ${activo ? "badge-activo" : "badge-inactivo"}">${escapeHtml(
-    typeof estado === "boolean" ? (estado ? "Activo" : "Inactivo") : estado,
-  )}</span>`;
+  const texto = typeof estado === "boolean" ? (estado ? "Activo" : "Inactivo") : estado;
+  return `<span class="badge ${activo ? "badge-activo" : "badge-inactivo"}">${escapeHtml(texto)}</span>`;
 }
 
 /* ------------------------------------------------------------------ */
-/* Mensajes globales                                                   */
+/* Mensajes y estado de conexión                                       */
 /* ------------------------------------------------------------------ */
 
 /**
- * Muestra la franja de retroalimentación con el resultado de una operación.
- * @param {{variant:"success"|"error"|"info", message:string, status?:number|null}} options
+ * Muestra una notificación breve. El código HTTP se agrega como pista
+ * discreta al final, sin convertirse en el centro del mensaje.
  */
-export function mostrarAlerta({ variant = "info", message, status = null }) {
-  const box = document.getElementById("alert-box");
+export function mostrarToast({ variant = "info", message, status = null }) {
+  const box = document.getElementById("toast");
   if (!box) return;
-  const codigo = status === null ? "" : `<span class="alert-code">${escapeHtml(describeStatus(status))}</span>`;
-  box.className = `alert alert-${variant}`;
-  box.innerHTML = `${codigo}<span class="alert-message">${escapeHtml(message)}</span>`;
+  const pista = status === null ? "" : `<span class="status-hint" title="Código HTTP">${status} ${STATUS_TEXT[status] ?? ""}</span>`;
+  box.className = `toast toast-${variant}`;
+  box.innerHTML = `<span>${escapeHtml(message)}</span>${pista}`;
+  clearTimeout(mostrarToast._timer);
+  mostrarToast._timer = setTimeout(() => box.classList.add("hidden"), 4200);
 }
 
-export function ocultarAlerta() {
-  const box = document.getElementById("alert-box");
-  if (box) box.className = "alert hidden";
+export function ocultarToast() {
+  document.getElementById("toast")?.classList.add("hidden");
 }
 
-/** Indicador de conexión con la API. */
 export function setConnectionState(state, text) {
   const badge = document.getElementById("connection-status");
   if (!badge) return;
@@ -79,323 +71,170 @@ export function setConnectionState(state, text) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Aprendices                                                          */
+/* Tabla                                                               */
 /* ------------------------------------------------------------------ */
 
-export function renderAprendices(aprendices) {
-  const tbody = document.getElementById("aprendices-body");
-  const tabla = document.getElementById("aprendices-table");
-  const vacio = document.getElementById("aprendices-empty");
-  if (!tbody) return;
+export function renderTabla(entidad, filas, state) {
+  const def = ENTIDADES[entidad];
+  const thead = document.getElementById("thead");
+  const tbody = document.getElementById("tbody");
+  const empty = document.getElementById("empty");
+  const table = document.getElementById("tabla");
 
-  if (!aprendices.length) {
+  thead.innerHTML = `<tr>${def.columnas.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("")}<th class="actions-col"></th></tr>`;
+
+  document.getElementById("count").textContent = filas.length;
+
+  if (!filas.length) {
+    table.classList.add("hidden");
+    empty.classList.remove("hidden");
+    empty.textContent = `No hay ${def.titulo.toLowerCase()} registrados todavía.`;
     tbody.innerHTML = "";
-    tabla.classList.add("hidden");
-    vacio.classList.remove("hidden");
     return;
   }
 
-  vacio.classList.add("hidden");
-  tabla.classList.remove("hidden");
+  empty.classList.add("hidden");
+  table.classList.remove("hidden");
 
-  tbody.innerHTML = aprendices
-    .map((aprendiz) => {
-      const nombre = `${aprendiz.nombres ?? ""} ${aprendiz.apellidos ?? ""}`.trim();
-      return `
-        <tr>
-          <td class="mono">${escapeHtml(aprendiz.documento)}</td>
-          <td>${escapeHtml(nombre)}</td>
-          <td>${escapeHtml(aprendiz.ciudad || "—")}</td>
-          <td>${estadoBadge(aprendiz.estado)}</td>
-          <td class="actions">
-            <button class="btn btn-sm btn-secondary" data-action="toggle" data-id="${escapeHtml(aprendiz.id)}">
-              ${aprendiz.estado === "Activo" ? "Inactivar" : "Activar"}
-            </button>
-            <button class="btn btn-sm btn-danger" data-action="delete" data-id="${escapeHtml(aprendiz.id)}">
-              Eliminar
-            </button>
-          </td>
-        </tr>`;
-    })
-    .join("");
-}
-
-export function renderAprendicesStats(aprendices) {
-  const total = aprendices.length;
-  const activos = aprendices.filter((a) => a.estado === "Activo").length;
-  document.getElementById("stat-total").textContent = total;
-  document.getElementById("stat-activos").textContent = activos;
-}
-
-/* ------------------------------------------------------------------ */
-/* Oferta académica                                                    */
-/* ------------------------------------------------------------------ */
-
-export function renderOferta({ programas, cursos, instructores }) {
-  const instructoresPorId = new Map(instructores.map((i) => [String(i.id), i]));
-
-  const programasBody = document.getElementById("programas-body");
-  programasBody.innerHTML = programas.length
-    ? programas
-        .map(
-          (programa) => `
-        <tr>
-          <td class="mono">${escapeHtml(programa.codigo || "—")}</td>
-          <td>${escapeHtml(programa.nombre)}</td>
-          <td>${escapeHtml(programa.nivel || "—")}</td>
-          <td>${escapeHtml(programa.duracion ?? "—")} meses</td>
-          <td>${estadoBadge(Boolean(programa.estado))}</td>
-        </tr>`,
-        )
-        .join("")
-    : `<tr><td colspan="5" class="muted">Sin programas registrados.</td></tr>`;
-
-  const cursosBody = document.getElementById("cursos-body");
-  cursosBody.innerHTML = cursos.length
-    ? cursos
-        .map((curso) => {
-          const instructor = instructoresPorId.get(String(curso.instructorId));
-          const nombreInstructor = instructor
-            ? `${instructor.nombres} ${instructor.apellidos}`
-            : "Sin asignar";
-          return `
-        <tr>
-          <td>${escapeHtml(curso.nombre)}</td>
-          <td class="muted">${escapeHtml(curso.descripcion || "—")}</td>
-          <td>${escapeHtml(curso.horas ?? "—")} horas</td>
-          <td>${escapeHtml(nombreInstructor)}</td>
-          <td>${estadoBadge(curso.estado)}</td>
-        </tr>`;
+  tbody.innerHTML = filas
+    .map((fila) => {
+      const celdas = def.columnas
+        .map((col) => {
+          const valor = col.valor(fila, state);
+          if (col.tipo === "estado") return `<td>${estadoBadge(valor)}</td>`;
+          if (col.tipo === "fecha") return `<td class="mono">${escapeHtml(formatDate(valor))}</td>`;
+          if (col.tipo === "nota") {
+            const nota = Number(valor);
+            const baja = nota < 3;
+            return `<td><span class="nota ${baja ? "nota-baja" : "nota-ok"}">${nota.toFixed(1)}</span></td>`;
+          }
+          return `<td>${escapeHtml(valor)}</td>`;
         })
-        .join("")
-    : `<tr><td colspan="5" class="muted">Sin cursos registrados.</td></tr>`;
-}
+        .join("");
 
-/* ------------------------------------------------------------------ */
-/* Matrículas                                                          */
-/* ------------------------------------------------------------------ */
+      const enRiesgo = entidad === "calificaciones" && Number(fila.nota) < 3;
+      const toggle =
+        entidad === "aprendices"
+          ? `<button class="btn-state" data-action="toggle" data-id="${escapeHtml(fila.id)}">${
+              fila.estado === "Activo" ? "Inactivar" : "Activar"
+            }</button>`
+          : "";
 
-function crearMapa(items) {
-  return new Map(items.map((item) => [String(item.id), item]));
-}
-
-export function renderMatriculas(matriculas, { aprendices, cursos }) {
-  const aprendicesPorId = crearMapa(aprendices);
-  const cursosPorId = crearMapa(cursos);
-  const tbody = document.getElementById("matriculas-body");
-
-  if (!matriculas.length) {
-    tbody.innerHTML = `<tr><td colspan="4" class="muted">Sin matrículas registradas.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = matriculas
-    .map((matricula) => {
-      const aprendiz = aprendicesPorId.get(String(matricula.aprendizId));
-      const curso = cursosPorId.get(String(matricula.cursoId));
-      const nombreAprendiz = aprendiz
-        ? `${aprendiz.nombres} ${aprendiz.apellidos}`
-        : `Aprendiz #${matricula.aprendizId}`;
-      const nombreCurso = curso ? curso.nombre : `Curso #${matricula.cursoId}`;
-      return `
-        <tr>
-          <td>${escapeHtml(nombreAprendiz)}</td>
-          <td>${escapeHtml(nombreCurso)}</td>
-          <td class="mono">${escapeHtml(formatDate(matricula.fechaMatricula))}</td>
-          <td>${estadoBadge(matricula.estado)}</td>
-        </tr>`;
+      return `<tr class="${enRiesgo ? "fila-riesgo" : ""}">
+        ${celdas}
+        <td class="acciones">
+          ${toggle}
+          <button class="btn-edit" data-action="editar" data-id="${escapeHtml(fila.id)}">Editar</button>
+          <button class="btn-danger" data-action="eliminar" data-id="${escapeHtml(fila.id)}">Eliminar</button>
+        </td>
+      </tr>`;
     })
     .join("");
 }
 
-export function llenarSelectAprendices(aprendices) {
-  const select = document.getElementById("matricula-aprendiz");
-  const opciones = aprendices.map(
-    (a) =>
-      `<option value="${escapeHtml(a.id)}">${escapeHtml(
-        `${a.nombres} ${a.apellidos} — ${a.documento}`,
-      )}</option>`,
-  );
-  select.innerHTML = `<option value="">Seleccione un aprendiz...</option>${opciones.join("")}`;
-}
-
-export function llenarSelectCursos(cursos) {
-  const select = document.getElementById("matricula-curso");
-  const opciones = cursos.map(
-    (c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(`${c.nombre} (${c.horas} h)`)}</option>`,
-  );
-  select.innerHTML = `<option value="">Seleccione un curso...</option>${opciones.join("")}`;
-}
-
 /* ------------------------------------------------------------------ */
-/* Calificaciones                                                      */
+/* Formulario                                                          */
 /* ------------------------------------------------------------------ */
 
-const UMBRAL_APROBACION = 3.0;
-
-export function renderCalificaciones(calificaciones, { matriculas, aprendices, cursos }) {
-  const matriculasPorId = crearMapa(matriculas);
-  const aprendicesPorId = crearMapa(aprendices);
-  const cursosPorId = crearMapa(cursos);
-  const tbody = document.getElementById("calificaciones-body");
-  const resumen = document.getElementById("notas-resumen");
-
-  if (!calificaciones.length) {
-    tbody.innerHTML = `<tr><td colspan="5" class="muted">Sin calificaciones registradas.</td></tr>`;
-    if (resumen) resumen.textContent = "";
-    return;
+function opcionesSelect(campo, state) {
+  if (campo.type === "select") return campo.options;
+  if (campo.type === "select-aprendiz") {
+    return state.aprendices.map((a) => ({ v: a.id, t: `${a.documento} — ${nombreCompleto(a)}` }));
   }
-
-  let reprobadas = 0;
-
-  tbody.innerHTML = calificaciones
-    .map((calificacion) => {
-      const matricula = matriculasPorId.get(String(calificacion.matriculaId));
-      const aprendiz = matricula ? aprendicesPorId.get(String(matricula.aprendizId)) : null;
-      const curso = matricula ? cursosPorId.get(String(matricula.cursoId)) : null;
-      const nombreAprendiz = aprendiz ? `${aprendiz.nombres} ${aprendiz.apellidos}` : "—";
-      const nombreCurso = curso ? curso.nombre : "—";
-      const nota = Number(calificacion.nota);
-      const baja = nota < UMBRAL_APROBACION;
-      if (baja) reprobadas += 1;
-
-      return `
-        <tr class="${baja ? "fila-riesgo" : ""}">
-          <td>${escapeHtml(nombreAprendiz)}</td>
-          <td>${escapeHtml(nombreCurso)}</td>
-          <td><span class="nota ${baja ? "nota-baja" : "nota-ok"}">${escapeHtml(nota.toFixed(1))}</span></td>
-          <td>${escapeHtml(calificacion.observacion || "—")}</td>
-          <td class="mono">${escapeHtml(formatDate(calificacion.fecha))}</td>
-        </tr>`;
-    })
-    .join("");
-
-  if (resumen) {
-    resumen.innerHTML =
-      `Total de calificaciones: <strong>${calificaciones.length}</strong> · ` +
-      `Notas inferiores a ${UMBRAL_APROBACION.toFixed(1)}: <strong class="riesgo">${reprobadas}</strong>`;
+  if (campo.type === "select-curso") {
+    return state.cursos.map((c) => ({ v: c.id, t: `${c.nombre} (${c.horas} h)` }));
   }
-}
-
-/* ------------------------------------------------------------------ */
-/* Registro de peticiones (evidencia del protocolo HTTP)               */
-/* ------------------------------------------------------------------ */
-
-const httpLog = [];
-
-export function registrarPeticion({ method, url, status, statusText, ok }) {  httpLog.unshift({
-    method,
-    url,
-    status,
-    statusText,
-    ok,
-    hora: new Date().toLocaleTimeString(),
-  });
-  httpLog.splice(8);
-
-  const contenedor = document.getElementById("http-log");
-  if (!contenedor) return;
-
-  contenedor.innerHTML = httpLog
-    .map(
-      (item) => `
-      <li class="http-entry ${item.ok ? "http-ok" : "http-error"}">
-        <span class="http-time">${escapeHtml(item.hora)}</span>
-        <span class="http-method">${escapeHtml(item.method)}</span>
-        <span class="http-url">${escapeHtml(item.url)}</span>
-        <span class="http-status">${escapeHtml(`${item.status} ${item.statusText ?? ""}`.trim())}</span>
-      </li>`,
-    )
-    .join("");
-}
-
-/* ------------------------------------------------------------------ */
-/* Reporte centralizado de resultados HTTP                             */
-/* ------------------------------------------------------------------ */
-
-/** Registra una respuesta exitosa en el panel de protocolo. */
-export function registrarExito(resultado) {
-  if (!resultado) return;
-  registrarPeticion({
-    method: resultado.method,
-    url: resultado.url,
-    status: resultado.status,
-    statusText: resultado.statusText,
-    ok: resultado.status < 400,
-  });
-}
-
-/**
- * Informa un fallo de comunicación sin bloquear la aplicación.
- * Distingue un error HTTP (4xx/5xx) de una caída de red.
- */
-export function manejarError(error, contexto) {
-  const esHttp = typeof error?.status === "number" && typeof error?.method === "string";
-
-  if (esHttp) {
-    registrarPeticion({
-      method: error.method,
-      url: error.url,
-      status: error.status,
-      statusText: error.statusText,
-      ok: false,
+  if (campo.type === "select-instructor") {
+    return state.instructores.map((i) => ({ v: i.id, t: nombreCompleto(i) }));
+  }
+  if (campo.type === "select-matricula") {
+    return state.matriculas.map((m) => {
+      const aprendiz = state.aprendices.find((a) => String(a.id) === String(m.aprendizId));
+      const curso = state.cursos.find((c) => String(c.id) === String(m.cursoId));
+      return {
+        v: m.id,
+        t: `${aprendiz ? nombreCompleto(aprendiz) : "Aprendiz"} · ${curso ? curso.nombre : "Curso"}`,
+      };
     });
-
-    const detalle =
-      error.status === 404
-        ? "El recurso solicitado no existe en la API (404 Not Found)."
-        : error.status >= 500
-          ? "El servidor reportó un error interno. Intente nuevamente."
-          : "La solicitud no pudo completarse.";
-
-    mostrarAlerta({ variant: "error", status: error.status, message: `${contexto} ${detalle}` });
-    return;
   }
+  return [];
+}
 
-  setConnectionState("error", "Sin conexión con la API");
-  mostrarAlerta({
-    variant: "error",
-    message:
-      `${contexto} No fue posible contactar la API en http://localhost:3000. ` +
-      "Verifique que json-server esté en ejecución en el puerto 3000.",
-  });
+function valorInicial(campo, item) {
+  if (item && item[campo.name] !== undefined && item[campo.name] !== null) {
+    return typeof item[campo.name] === "boolean" ? String(item[campo.name]) : item[campo.name];
+  }
+  if (campo.default === "today") return new Date().toISOString().slice(0, 10);
+  return campo.default ?? "";
+}
+
+export function construirFormulario(entidad, item, state) {
+  const def = ENTIDADES[entidad];
+  const form = document.getElementById("entity-form");
+  const esSelect = (tipo) => tipo.startsWith("select");
+
+  form.innerHTML = def.campos
+    .map((campo) => {
+      const valor = valorInicial(campo, item);
+      let control;
+
+      if (esSelect(campo.type)) {
+        const placeholder = '<option value="">Seleccione...</option>';
+        const opciones = opcionesSelect(campo, state)
+          .map(
+            (op) =>
+              `<option value="${escapeHtml(op.v)}" ${String(op.v) === String(valor) ? "selected" : ""}>${escapeHtml(op.t)}</option>`,
+          )
+          .join("");
+        control = `<select name="${campo.name}" ${campo.required ? "required" : ""}>${placeholder}${opciones}</select>`;
+      } else {
+        const extra = [
+          campo.step ? `step="${campo.step}"` : "",
+          campo.min !== undefined ? `min="${campo.min}"` : "",
+          campo.max !== undefined ? `max="${campo.max}"` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        control = `<input name="${campo.name}" type="${campo.type}" value="${escapeHtml(valor)}" ${extra} ${
+          campo.required ? "required" : ""
+        } />`;
+      }
+
+      return `<label class="field"><span>${escapeHtml(campo.label)}${campo.required ? " *" : ""}</span>${control}</label>`;
+    })
+    .join("");
 }
 
 /* ------------------------------------------------------------------ */
-/* Modal de creación de aprendices                                     */
+/* Modal                                                               */
 /* ------------------------------------------------------------------ */
 
-export function abrirModal() {
-  const backdrop = document.getElementById("modal-backdrop");
-  document.getElementById("form-aprendiz").reset();
-  document.getElementById("field-estado").value = "Activo";
-  backdrop.classList.remove("hidden");
-  document.getElementById("field-documento").focus();
+export function abrirModal(titulo) {
+  document.getElementById("modal-title").textContent = titulo;
+  document.getElementById("modal-backdrop").classList.remove("hidden");
+  setTimeout(() => document.querySelector("#entity-form input, #entity-form select")?.focus(), 30);
 }
 
 export function cerrarModal() {
-  const backdrop = document.getElementById("modal-backdrop");
-  if (backdrop) backdrop.classList.add("hidden");
+  document.getElementById("modal-backdrop")?.classList.add("hidden");
 }
 
 export function setGuardando(guardando) {
-  const boton = document.getElementById("btn-guardar-aprendiz");
+  const boton = document.getElementById("btn-guardar");
   if (!boton) return;
   boton.disabled = guardando;
-  boton.textContent = guardando ? "Guardando..." : "Guardar aprendiz";
+  boton.textContent = guardando ? "Guardando..." : "Guardar";
 }
 
 /* ------------------------------------------------------------------ */
-/* Navegación por pestañas                                             */
+/* Navegación                                                          */
 /* ------------------------------------------------------------------ */
 
-export function activarVista(nombre) {
+export function activarVista(entidad) {
   document.querySelectorAll(".tab").forEach((tab) => {
-    const activo = tab.dataset.view === nombre;
+    const activo = tab.dataset.entity === entidad;
     tab.classList.toggle("active", activo);
     tab.setAttribute("aria-selected", activo ? "true" : "false");
   });
-  document.querySelectorAll(".view").forEach((vista) => {
-    vista.classList.toggle("hidden", vista.id !== `view-${nombre}`);
-  });
+  document.getElementById("view-title").textContent = ENTIDADES[entidad].titulo;
 }
