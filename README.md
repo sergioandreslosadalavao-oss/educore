@@ -1,40 +1,35 @@
 # EduCore · Gestión Académica
 
-Cliente web construido con **HTML, CSS (Tailwind CSS + hoja de estilos propia), Lucide Icons y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa Bootstrap ni herramientas de compilación: `db.json` es la base de datos y la aplicación completa gira alrededor de sus seis colecciones.
+Cliente web construido con **HTML, CSS (Tailwind CSS 4 + daisyUI 5 + hoja de estilos propia) y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa herramientas de compilación: `db.json` es la base de datos, las librerías de estilos quedan vendorizadas en `public/vendor/` y la aplicación completa gira alrededor de sus seis colecciones.
 
 ---
 
-## Versión actual: 2.0 — interfaz por entidades
+## Versión actual: 3.0 — interfaz visual y dashboard analítico
 
-La versión anterior tenía cuatro vistas fijas y un panel de depuración con el historial de
-peticiones. La 2.0 reorganiza todo el cliente alrededor del modelo de datos:
+La 2.0 reorganizó el cliente alrededor del modelo de datos y agregó validación. La 3.0
+trabaja la presentación y la lectura cuantitativa de la información:
 
-- **Una pestaña por colección** de `db.json`: Programas, Aprendices, Instructores, Cursos,
-  Matrículas y Calificaciones.
-- **`public/entidades.js`** define, para cada entidad, sus columnas de tabla, campos de formulario
-  y relaciones. La tabla y el modal se generan desde esa única definición; no hay HTML repetido.
-- **Se retiró el panel “Registro de peticiones HTTP”** y el botón visible de prueba. El cliente ya
-  no muestra herramientas de depuración.
-- **El código HTTP es una pista discreta** dentro de la notificación (`201 Creado`), no el centro
-  de la interfaz.
-- **`crud.js` desapareció**: sus responsabilidades quedaron en `app.js`.
-- **La prueba de 404** se movió a un enlace directo documentado, sin ocupar pantalla.
-- **`db.json` contiene solo las seis colecciones**, sin metadatos residuales.
-- **Validación de datos antes de enviar**: tipo, longitud, rango y fechas coherentes se comprueban
-  en el cliente; el campo inválido se marca y el formulario explica el motivo.
+- **Tailwind CSS 4 + daisyUI 5**, servidos localmente desde `public/vendor/`. No hay CDN,
+  no hay `npm build` y la interfaz funciona sin conexión a internet.
+- **Dashboard como vista inicial**: indicadores, análisis automático, distribución de notas,
+  matrículas por curso y por mes, promedios y actividad reciente.
+- **`estadisticas.js`** concentra los cálculos como funciones puras; **`dashboard.js`** solo
+  escribe el HTML. La separación vista / presentación / servicio se mantiene.
+- **Historial de actividad local** (`historial.js`): registra en `localStorage` las altas,
+  ediciones, eliminaciones y cambios de estado hechos desde el navegador.
+- **Validación de datos antes de enviar**: tipo, longitud, rango y fechas coherentes se
+  comprueban en el cliente; el campo inválido se marca y el formulario explica el motivo.
 
 ### Qué cambió, en una tabla
 
-| Aspecto | Versión anterior | Versión 2.0 |
+| Aspecto | Versión 2.0 | Versión 3.0 |
 | --- | --- | --- |
-| Navegación | 4 vistas fijas | 6 pestañas con iconos (`Lucide`), una por entidad |
-| Estilo visual | CSS plano | **Tailwind CSS** + **Lucide Icons** + **Plus Jakarta Sans** (sin Bootstrap) |
-| Definición de tablas y formularios | HTML y JS duplicados por vista | `entidades.js` como fuente única |
-| Panel de peticiones | Visible en la interfaz | Eliminado |
-| Prueba de 404 | Botón en pantalla | Enlace `?demo=404` |
-| Código HTTP | Protagonista del mensaje | Pista discreta al final |
-| CRUD genérico | `crud.js` | Integrado en `app.js` |
-| Validación | Solo `required` de HTML | Control de tipo en tiempo real, rangos, fechas (`min`/`max`) y unicidad al crear o editar |
+| Navegación | 6 pestañas por entidad | **Dashboard + 6 pestañas** |
+| Estilo visual | Tailwind por CDN + CSS propio | **Tailwind 4 + daisyUI 5 vendorizados** |
+| Dependencia de red | Requería CDN para estilos | **Sin CDN: todo se sirve desde el proyecto** |
+| Análisis | No existía | KPIs, promedios, distribución, series por mes e insights |
+| Actividad | No se registraba | Historial local de operaciones de la interfaz |
+| Vista inicial | Programas | Dashboard |
 
 ---
 
@@ -45,6 +40,9 @@ peticiones. La 2.0 reorganiza todo el cliente alrededor del modelo de datos:
 
 > El cliente usa módulos ES, por lo que debe servirse por HTTP. Abrir `public/index.html` con
 > `file://` rompe las importaciones.
+>
+> Las librerías de estilos están en `public/vendor/`, así que **no se necesita internet** para ver
+> la interfaz. Tampoco hay paso de compilación.
 
 `json-server` está fijado en **0.17.4** porque esa versión registra cada petición en la consola del
 servidor; la rama 1.x beta no lo hace y se perdería la evidencia de la Fase 1.
@@ -87,10 +85,14 @@ También existe `npm run start:php` para la API alternativa en PHP descrita al f
 EduCore/
 ├── db.json                  # Base de datos: seis colecciones
 ├── public/
-│   ├── index.html           # Estructura y vistas
-│   ├── estilos.css          # Presentación
+│   ├── index.html           # Estructura, dashboard y vistas
+│   ├── estilos.css          # Ajustes propios sobre Tailwind/daisyUI
+│   ├── vendor/              # Tailwind 4 y daisyUI 5 servidos localmente
 │   ├── entidades.js         # Modelo de vista: columnas, campos y relaciones
 │   ├── validacion.js        # Reglas de tipo, rango y fecha
+│   ├── estadisticas.js      # Cálculos del dashboard (funciones puras)
+│   ├── historial.js         # Actividad local de la interfaz (localStorage)
+│   ├── dashboard.js         # Presentación del dashboard
 │   ├── api.js               # Capa de servicio: fetch + HttpError
 │   ├── ui.js                # Capa de presentación: DOM, formularios, avisos
 │   └── app.js               # Lógica de interfaz: estado, eventos, controladores
@@ -109,6 +111,9 @@ El desacoplamiento es estricto y verificable:
 | `app.js` | Mantener el estado, escuchar eventos, decidir qué operación ejecutar | No escribe HTML |
 | `entidades.js` | Describir cada colección y resolver nombres relacionados | No tiene efectos |
 | `validacion.js` | Validar tipos, rangos y fechas; preparar el objeto para la API | No toca el DOM ni hace peticiones |
+| `estadisticas.js` | Calcular KPIs, promedios, distribuciones y series | No toca el DOM ni hace peticiones |
+| `dashboard.js` | Escribir el HTML del dashboard a partir de las métricas | No hace peticiones |
+| `historial.js` | Guardar y leer actividad en `localStorage` | No reemplaza a `db.json` |
 
 Flujo de una operación:
 
@@ -150,6 +155,27 @@ matrícula.
 ---
 
 ## 5. Funcionalidad
+
+### Dashboard
+
+Es la vista inicial y se recalcula con los datos que devuelve la API cada vez que se guarda o
+elimina un registro.
+
+| Bloque | Qué muestra |
+| --- | --- |
+| Indicadores | Aprendices (activos/inactivos), promedio general, porcentaje de aprobación y matrículas |
+| Análisis automático | Frases generadas a partir de los datos: proporción de activos, notas bajo 3.0, curso con más matrículas, mejor promedio, mes con más matrículas, instructor con más cursos y duración media |
+| Matrículas por mes | Columnas de los últimos seis meses con actividad |
+| Aprobación | Anillo con el porcentaje de notas mayores o iguales a 3.0 |
+| Distribución de notas | Conteo por rangos `0.0–2.9`, `3.0–3.9`, `4.0–4.4`, `4.5–5.0` |
+| Rankings | Matrículas por curso, promedio por curso, aprendices por ciudad y cursos por instructor |
+| Actividad reciente | Últimas operaciones hechas desde este navegador |
+| Historial por mes | Tabla con matrículas, calificaciones y promedio de cada mes |
+
+Los cálculos viven en `estadisticas.js` y no tocan el DOM; `dashboard.js` solo transforma esas
+métricas en HTML. El historial de actividad se guarda en `localStorage` (clave
+`educore.historial.v1`, máximo 50 entradas): es trazabilidad de la interfaz, **no** persistencia de
+negocio. La fuente de verdad sigue siendo `db.json`.
 
 ### Navegación y búsqueda
 
@@ -223,6 +249,7 @@ grep -n "documento" db.json
 
 | Vista | Captura |
 | --- | --- |
+| Dashboard analítico | ![Dashboard](capturas/12-dashboard.png) |
 | Programas | ![Programas](capturas/01-programas.png) |
 | Aprendices | ![Aprendices](capturas/02-aprendices.png) |
 | Instructores | ![Instructores](capturas/03-instructores.png) |
@@ -240,9 +267,9 @@ El log real de la consola del servidor está en
 **un** `POST`: los intentos inválidos y el documento duplicado nunca llegaron al servidor.
 
 ```text
-POST /aprendices 201 18.737 ms - 243
-DELETE /aprendices/94sMNTy 200 5.533 ms - 2
-GET /aprendices/id-inexistente-1796250477833 404 5.252 ms - 2
+POST /aprendices 201 13.026 ms - 243
+DELETE /aprendices/LeFo_9u 200 6.320 ms - 2
+GET /aprendices/id-inexistente-1796301975183 404 5.245 ms - 2
 ```
 
 ---
@@ -263,6 +290,11 @@ docs: README con instalación, endpoints, fases y evidencias
 refactor(ui): centrar la interfaz en las seis entidades de db.json
 test: recapturar las nueve vistas y el log real del servidor
 docs: README alineado a la interfaz por entidades y a las nuevas capturas
+feat: Mejora de sistema de insercion de datos para mas seguridad
+feat(ui): rediseño visual con Tailwind y daisyUI locales
+feat(dashboard): panel cuantitativo con análisis e historial de actividad
+test: recapturar evidencias con la interfaz visual y el dashboard
+docs: documentar la interfaz visual y el dashboard
 ```
 
 ---
@@ -270,7 +302,7 @@ docs: README alineado a la interfaz por entidades y a las nuevas capturas
 ## 8. API alternativa en PHP
 
 La carpeta `api/` conserva una implementación previa (`api.php`, `persistencia.php`,
-`respuesta.php`) que lee y escribe el mismo `db.json`. No la usa el cliente de la versión 2.0; se
+`respuesta.php`) que lee y escribe el mismo `db.json`. No la usa el cliente actual; se
 mantiene por compatibilidad. Para levantarla:
 
 ```bash
@@ -284,3 +316,5 @@ npm run start:php        # http://localhost:8000
 - Proyecto académico: no incluye autenticación, roles ni validación del lado del servidor.
 - Las validaciones de unicidad son previas, en el cliente.
 - `json-server` no aplica reglas de negocio; acepta cualquier `POST` que reciba.
+- El historial del dashboard vive en `localStorage`: es actividad de este navegador, no un registro
+  histórico del negocio. Borrar los datos del sitio lo reinicia.
