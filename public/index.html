@@ -1,94 +1,193 @@
 <!DOCTYPE html>
-<html lang="es-CO" data-theme="light">
+<html lang="es-CO" data-bs-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EduCore · Gestión Académica</title>
 
-  <!-- Librerías locales: no se requiere conexión a internet ni build. -->
-  <link href="vendor/daisyui.css" rel="stylesheet" type="text/css" />
-  <script src="vendor/tailwind-browser.js"></script>
+  <!-- Tabler UI + ApexCharts + Inter, servidos localmente (sin CDN ni build). -->
+  <link rel="stylesheet" href="vendor/tabler/tabler.min.css" />
   <link rel="stylesheet" href="estilos.css" />
 </head>
-<body class="min-h-screen bg-base-200">
-  <div class="mx-auto max-w-7xl px-4 py-6">
-    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="grid h-12 w-12 place-items-center rounded-2xl bg-primary text-xl font-black text-primary-content shadow-lg">
-          E
+<body>
+  <div class="page">
+    <header class="navbar navbar-expand-md d-print-none">
+      <div class="container-xl">
+        <div class="d-flex align-items-center gap-3">
+          <span class="brand-mark">E</span>
+          <div class="lh-sm">
+            <div class="fw-bold">EduCore</div>
+            <div class="text-secondary small d-none d-sm-block">Sistema de gestión académica</div>
+          </div>
         </div>
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight">EduCore</h1>
-          <p class="text-sm text-base-content/60">Sistema de gestión académica</p>
+
+        <div class="navbar-nav flex-row order-md-last align-items-center gap-2">
+          <div class="nav-item">
+            <span id="connection-status" class="badge connection connection-pending">
+              <span class="dot"></span>Conectando...
+            </span>
+          </div>
+          <div class="nav-item">
+            <button
+              id="theme-toggle"
+              class="btn btn-icon btn-ghost-secondary"
+              type="button"
+              aria-label="Cambiar tema"
+              title="Cambiar tema"
+            ></button>
+          </div>
         </div>
       </div>
-      <span id="connection-status" class="badge badge-outline connection connection-pending">
-        <span class="dot"></span>Conectando...
-      </span>
     </header>
 
-    <nav class="tabs tabs-bordered mb-5 overflow-x-auto" role="tablist" aria-label="Secciones">
-      <button class="tab tab-active" data-view="dashboard" role="tab" aria-selected="true">Dashboard</button>
-      <button class="tab" data-view="programas" role="tab" aria-selected="false">Programas</button>
-      <button class="tab" data-view="aprendices" role="tab" aria-selected="false">Aprendices</button>
-      <button class="tab" data-view="instructores" role="tab" aria-selected="false">Instructores</button>
-      <button class="tab" data-view="cursos" role="tab" aria-selected="false">Cursos</button>
-      <button class="tab" data-view="matriculas" role="tab" aria-selected="false">Matrículas</button>
-      <button class="tab" data-view="calificaciones" role="tab" aria-selected="false">Calificaciones</button>
-    </nav>
+    <div class="page-wrapper">
+      <div class="page-body">
+        <div class="container-xl">
+          <div class="row g-4">
+            <aside class="col-12 col-lg-3 col-xl-2">
+              <div class="card sidebar-card">
+                <div class="card-body p-2">
+                  <div class="section-label">Secciones</div>
+                  <nav class="nav nav-pills flex-column gap-1" aria-label="Secciones">
+                    <button class="nav-link tab active" data-view="dashboard" type="button">
+                      <span class="nav-icon" data-icon="layout-dashboard"></span>Dashboard
+                    </button>
+                    <button class="nav-link tab" data-view="programas" type="button">
+                      <span class="nav-icon" data-icon="school"></span>Programas
+                    </button>
+                    <button class="nav-link tab" data-view="aprendices" type="button">
+                      <span class="nav-icon" data-icon="users"></span>Aprendices
+                    </button>
+                    <button class="nav-link tab" data-view="instructores" type="button">
+                      <span class="nav-icon" data-icon="user-check"></span>Instructores
+                    </button>
+                    <button class="nav-link tab" data-view="cursos" type="button">
+                      <span class="nav-icon" data-icon="book-2"></span>Cursos
+                    </button>
+                    <button class="nav-link tab" data-view="matriculas" type="button">
+                      <span class="nav-icon" data-icon="clipboard-list"></span>Matrículas
+                    </button>
+                    <button class="nav-link tab" data-view="calificaciones" type="button">
+                      <span class="nav-icon" data-icon="certificate"></span>Calificaciones
+                    </button>
+                  </nav>
+                </div>
+              </div>
 
-    <section id="panel-dashboard">
-      <div id="dashboard-content"></div>
-    </section>
+              <div class="card mt-3 source-card d-none d-xl-block">
+                <div class="card-body">
+                  <div class="d-flex align-items-center gap-2 text-secondary small mb-1">
+                    <span data-icon="database"></span>Fuente de datos
+                  </div>
+                  <div class="fw-bold">db.json</div>
+                  <div class="text-secondary small">json-server · puerto 3000</div>
+                </div>
+              </div>
+            </aside>
 
-    <section id="panel-entidad" class="hidden">
-      <div class="card border border-base-200 bg-base-100 shadow-sm">
-        <div class="card-body gap-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="view-title" class="card-title">Programas</h2>
-            <button id="btn-nuevo" class="btn btn-primary btn-sm">+ Nuevo</button>
+            <main class="col-12 col-lg-9 col-xl-10">
+              <section id="panel-dashboard">
+                <div id="dashboard-content">
+                  <div class="page-header">
+                    <div class="page-pretitle">Resumen académico</div>
+                    <h2 class="page-title">Dashboard</h2>
+                  </div>
+                  <div class="card">
+                    <div class="card-body">
+                      <div class="d-flex align-items-center gap-2 text-secondary">
+                        <span class="spinner-border spinner-border-sm" role="status"></span>
+                        Cargando indicadores...
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section id="panel-entidad" class="hidden">
+                <div class="page-header mb-3">
+                  <div class="row align-items-center">
+                    <div class="col">
+                      <div class="page-pretitle">Colección</div>
+                      <h2 id="view-title" class="page-title">Programas</h2>
+                    </div>
+                    <div class="col-auto ms-auto d-print-none">
+                      <button id="btn-nuevo" class="btn btn-primary" type="button">
+                        <span class="btn-icon" data-icon="plus"></span>Nuevo
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <div class="input-icon">
+                      <span class="input-icon-addon" data-icon="search"></span>
+                      <input
+                        id="search"
+                        type="search"
+                        class="form-control"
+                        placeholder="Buscar en los registros..."
+                        aria-label="Buscar"
+                      />
+                    </div>
+                    <div class="card-actions text-secondary small">
+                      <strong id="count" class="text-body">0</strong>&nbsp;registros
+                    </div>
+                  </div>
+
+                  <div class="table-responsive">
+                    <table id="tabla" class="table table-vcenter card-table">
+                      <thead id="thead"></thead>
+                      <tbody id="tbody"></tbody>
+                    </table>
+                  </div>
+
+                  <div id="empty" class="empty hidden">
+                    <div class="empty-icon" data-icon="inbox"></div>
+                    <p class="empty-title">Sin registros</p>
+                    <p class="empty-subtitle text-secondary">Cree el primero con el botón Nuevo.</p>
+                  </div>
+                </div>
+              </section>
+            </main>
           </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <input
-              id="search"
-              type="search"
-              placeholder="Buscar..."
-              aria-label="Buscar"
-              class="input input-bordered input-sm w-full max-w-xs"
-            />
-            <span class="text-sm text-base-content/60"><strong id="count">0</strong> registros</span>
-          </div>
-
-          <div class="overflow-x-auto rounded-box border border-base-200">
-            <table id="tabla" class="table table-zebra table-sm">
-              <thead id="thead"></thead>
-              <tbody id="tbody"></tbody>
-            </table>
-          </div>
-
-          <div id="empty" class="state-message hidden"></div>
         </div>
       </div>
-    </section>
+
+      <footer class="footer footer-transparent d-print-none">
+        <div class="container-xl">
+          <div class="d-flex flex-wrap justify-content-between gap-2 text-secondary small">
+            <span>EduCore · Cliente web + API REST simulada</span>
+            <span>JSON Server 0.17.4</span>
+          </div>
+        </div>
+      </footer>
+    </div>
   </div>
 
-  <div id="toast" class="alert shadow-lg hidden" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast-box hidden" role="status" aria-live="polite"></div>
 
-  <div id="modal-backdrop" class="modal hidden">
-    <div class="modal-box max-w-2xl">
-      <div class="mb-4 flex items-center justify-between gap-4">
-        <h2 id="modal-title" class="text-lg font-bold">Registro</h2>
-        <button id="btn-cerrar" class="btn btn-ghost btn-sm btn-circle" aria-label="Cerrar">✕</button>
-      </div>
-      <form id="entity-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate></form>
-      <div class="modal-action">
-        <button type="button" id="btn-cancelar" class="btn btn-ghost">Cancelar</button>
-        <button type="submit" id="btn-guardar" class="btn btn-primary" form="entity-form">Guardar</button>
+  <div id="modal-backdrop" class="modal modal-blur fade hidden" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 id="modal-title" class="modal-title">Registro</h5>
+          <button id="btn-cerrar" class="btn-close" type="button" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <form id="entity-form" class="row g-3" novalidate></form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancelar" class="btn btn-link link-secondary">Cancelar</button>
+          <button type="submit" id="btn-guardar" class="btn btn-primary ms-auto" form="entity-form">
+            Guardar
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
+  <script src="vendor/tabler/apexcharts.min.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

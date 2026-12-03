@@ -9,6 +9,7 @@ import * as historial from "./historial.js";
 import { renderDashboard } from "./dashboard.js";
 import { ENTIDADES, nombreCompleto } from "./entidades.js";
 import { validarCampo, validarEntidad, prepararPayload } from "./validacion.js";
+import { icono } from "./iconos.js";
 
 const state = {
   programas: [],
@@ -322,6 +323,29 @@ async function probarRecursoInexistente() {
 
 const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
+function aplicarTema(tema) {
+  const oscuro = tema === "dark";
+  document.documentElement.setAttribute("data-bs-theme", oscuro ? "dark" : "light");
+  const boton = document.getElementById("theme-toggle");
+  if (boton) boton.innerHTML = icono(oscuro ? "sun" : "moon");
+  try {
+    window.localStorage.setItem("educore.tema", oscuro ? "dark" : "light");
+  } catch {
+    // Sin almacenamiento disponible, el tema solo dura la sesión.
+  }
+}
+
+function temaInicial() {
+  let guardado = null;
+  try {
+    guardado = window.localStorage.getItem("educore.tema");
+  } catch {
+    guardado = null;
+  }
+  if (guardado === "dark" || guardado === "light") return guardado;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 function irAVista(vista) {
   vistaActual = vista;
   editandoId = null;
@@ -406,6 +430,12 @@ function conectarEventos() {
     render();
   });
 
+  document.getElementById("theme-toggle")?.addEventListener("click", () => {
+    const actual = document.documentElement.getAttribute("data-bs-theme");
+    aplicarTema(actual === "dark" ? "light" : "dark");
+    if (vistaActual === "dashboard") render();
+  });
+
   document.getElementById("tbody").addEventListener("click", (evento) => {
     const boton = evento.target.closest("button[data-action]");
     if (!boton) return;
@@ -426,6 +456,8 @@ function vistaInicial() {
 }
 
 function iniciar() {
+  aplicarTema(temaInicial());
+  ui.pintarIconos();
   vistaActual = vistaInicial();
   ui.activarVista(vistaActual);
   conectarEventos();

@@ -1,20 +1,34 @@
 /**
- * dashboard.js — Capa de presentación del panel.
+ * dashboard.js — Presentación del panel.
  *
  * Recibe el estado y el historial, calcula con estadisticas.js y escribe el
- * HTML del dashboard. No hace peticiones ni modifica datos.
+ * HTML del dashboard. Las gráficas usan ApexCharts (vendorizado).
  */
 
 import { escapeHtml } from "./ui.js";
 import { ENTIDADES } from "./entidades.js";
+import { icono } from "./iconos.js";
 import { calcularEstadisticas } from "./estadisticas.js";
 
-const ACCIONES = {
-  crear: { verbo: "Creó", clase: "badge-success" },
-  editar: { verbo: "Editó", clase: "badge-info" },
-  eliminar: { verbo: "Eliminó", clase: "badge-error" },
-  estado: { verbo: "Cambió estado de", clase: "badge-warning" },
+const PALETA = {
+  primary: "#206bc4",
+  success: "#2fb344",
+  warning: "#f59f00",
+  danger: "#d63939",
+  info: "#4299e1",
+  purple: "#6f42c1",
 };
+
+const ACCIONES = {
+  crear: { verbo: "Creó", clase: "badge-soft-success" },
+  editar: { verbo: "Editó", clase: "badge-soft-primary" },
+  eliminar: { verbo: "Eliminó", clase: "badge-soft-danger" },
+  estado: { verbo: "Cambió estado de", clase: "badge-soft-warning" },
+};
+
+let graficas = [];
+
+const plural = (cantidad, singular, plural) => `${cantidad} ${cantidad === 1 ? singular : plural}`;
 
 const fechaCorta = (iso) => {
   const fecha = new Date(iso);
@@ -22,73 +36,63 @@ const fechaCorta = (iso) => {
   return fecha.toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" });
 };
 
-const plural = (cantidad, singular, plural) => `${cantidad} ${cantidad === 1 ? singular : plural}`;
+const horaActual = () =>
+  new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
 
-function kpi(titulo, valor, detalle, clase = "text-primary") {
-  return `<div class="stat rounded-box border border-base-200 bg-base-100 shadow-sm">
-    <div class="stat-title">${escapeHtml(titulo)}</div>
-    <div class="stat-value text-3xl ${clase}">${escapeHtml(String(valor))}</div>
-    <div class="stat-desc">${escapeHtml(detalle)}</div>
-  </div>`;
-}
-
-function tarjeta(titulo, cuerpo, extra = "") {
-  return `<div class="card border border-base-200 bg-base-100 shadow-sm ${extra}">
-    <div class="card-body gap-3">
-      <h3 class="card-title text-base">${escapeHtml(titulo)}</h3>
-      ${cuerpo}
+function kpi({ etiqueta, valor, detalle, iconoNombre, tono }) {
+  return `<div class="col-sm-6 col-xl-3">
+    <div class="card kpi kpi-${tono}">
+      <div class="card-body">
+        <span class="kpi-icon">${icono(iconoNombre)}</span>
+        <div>
+          <div class="kpi-label">${escapeHtml(etiqueta)}</div>
+          <div class="kpi-value">${escapeHtml(String(valor))}</div>
+          <div class="kpi-detail">${escapeHtml(detalle)}</div>
+        </div>
+      </div>
     </div>
   </div>`;
 }
 
-function barras(lista, clase = "text-primary", formato = (valor) => valor) {
-  if (!lista.length) return '<p class="text-sm text-base-content/60">Sin datos todavía.</p>';
+function tarjeta(titulo, cuerpo, extra = "", acciones = "") {
+  return `<div class="col-12 ${extra}">
+    <div class="card h-100">
+      <div class="card-header">
+        <h3 class="card-title">${escapeHtml(titulo)}</h3>
+        ${acciones}
+      </div>
+      <div class="card-body">${cuerpo}</div>
+    </div>
+  </div>`;
+}
+
+function rankingHtml(lista, clase = "rank-primary", formato = (valor) => valor) {
+  if (!lista.length) {
+    return '<p class="text-secondary small mb-0">Sin datos todavía.</p>';
+  }
   const maximo = Math.max(1, ...lista.map((item) => item.valor));
-  return `<ul class="space-y-2.5">${lista
+  return `<div class="rank-list">${lista
     .map(
-      (item) => `<li class="space-y-1">
-        <div class="flex items-baseline justify-between gap-3 text-xs">
-          <span class="truncate">${escapeHtml(item.label)}</span>
-          <span class="font-semibold tabular-nums">${escapeHtml(String(formato(item.valor)))}</span>
+      (item) => `<div class="rank-row">
+        <span class="rank-label">${escapeHtml(item.label)}</span>
+        <span class="rank-value">${escapeHtml(String(formato(item.valor)))}</span>
+        <div class="rank-bar ${clase}">
+          <span style="width:${Math.max(4, (item.valor / maximo) * 100).toFixed(1)}%"></span>
         </div>
-        <div class="barra ${item.color ?? clase}">
-          <span style="width:${Math.max(2, (item.valor / maximo) * 100).toFixed(1)}%"></span>
-        </div>
-      </li>`,
+      </div>`,
     )
-    .join("")}</ul>`;
+    .join("")}</div>`;
 }
 
-function anillo(valor, etiqueta) {
-  const radio = 42;
-  const circunferencia = 2 * Math.PI * radio;
-  const avance = (Math.min(100, Math.max(0, valor)) / 100) * circunferencia;
-  return `<div class="flex items-center gap-4">
-    <svg viewBox="0 0 100 100" class="metric-ring h-24 w-24 text-success">
-      <circle class="pista" cx="50" cy="50" r="${radio}"></circle>
-      <circle class="valor" cx="50" cy="50" r="${radio}" stroke-dasharray="${avance} ${circunferencia}"></circle>
-    </svg>
-    <div>
-      <p class="text-3xl font-bold tabular-nums">${valor.toFixed(0)}%</p>
-      <p class="text-xs text-base-content/60">${escapeHtml(etiqueta)}</p>
-    </div>
-  </div>`;
-}
-
-function columnas(serie) {
-  if (!serie.length) return '<p class="text-sm text-base-content/60">Sin fechas registradas.</p>';
-  const maximo = Math.max(1, ...serie.map((mes) => mes.matriculas));
-  return `<div class="flex items-end gap-2 pt-2">${serie
+function insightsHtml(lista) {
+  if (!lista.length) {
+    return '<p class="text-secondary small mb-0">Aún no hay datos suficientes para generar análisis.</p>';
+  }
+  return `<div class="insight-list">${lista
     .map(
-      (mes) => `<div class="flex flex-1 flex-col items-center gap-1">
-        <span class="text-[10px] font-semibold tabular-nums">${mes.matriculas}</span>
-        <div class="flex h-28 w-full items-end">
-          <div class="w-full rounded-t-lg bg-primary/80" style="height:${Math.max(
-            3,
-            (mes.matriculas / maximo) * 100,
-          ).toFixed(1)}%" title="${mes.matriculas} matrículas en ${mes.etiqueta}"></div>
-        </div>
-        <span class="text-[10px] text-base-content/60">${escapeHtml(mes.etiqueta)}</span>
+      (item) => `<div class="insight">
+        <span class="insight-dot insight-${item.tono}"></span>
+        <span>${escapeHtml(item.texto)}</span>
       </div>`,
     )
     .join("")}</div>`;
@@ -96,40 +100,47 @@ function columnas(serie) {
 
 function actividadHtml(lista) {
   if (!lista.length) {
-    return '<p class="text-sm text-base-content/60">Todavía no hay operaciones registradas en este navegador.</p>';
+    return '<p class="text-secondary small mb-0">Todavía no hay operaciones registradas en este navegador.</p>';
   }
-  return `<ul class="divide-y divide-base-200">${lista
-    .slice(0, 8)
+  return `<div class="activity-list">${lista
+    .slice(0, 6)
     .map((registro) => {
-      const accion = ACCIONES[registro.accion] ?? { verbo: "Operación", clase: "badge-ghost" };
+      const accion = ACCIONES[registro.accion] ?? { verbo: "Operación", clase: "badge-soft-secondary" };
       const entidad = ENTIDADES[registro.entidad]?.singular ?? registro.entidad ?? "registro";
-      return `<li class="flex flex-wrap items-center gap-2 py-2 text-sm">
-        <span class="badge badge-sm ${accion.clase}">${escapeHtml(accion.verbo)}</span>
-        <span class="font-medium">${escapeHtml(entidad)}</span>
-        <span class="text-base-content/60">${escapeHtml(registro.detalle ?? "")}</span>
-        <span class="ml-auto text-xs text-base-content/50">${escapeHtml(fechaCorta(registro.fecha))}</span>
-      </li>`;
+      return `<div class="activity-item">
+        <span class="badge ${accion.clase}">${escapeHtml(accion.verbo)}</span>
+        <div class="min-w-0">
+          <div class="fw-medium text-truncate">${escapeHtml(entidad)}</div>
+          <div class="text-secondary small text-truncate">${escapeHtml(registro.detalle ?? "")}</div>
+        </div>
+        <span class="text-secondary small ms-auto text-nowrap">${escapeHtml(fechaCorta(registro.fecha))}</span>
+      </div>`;
     })
-    .join("")}</ul>`;
+    .join("")}</div>`;
 }
 
-function tablaMeses(serie) {
-  if (!serie.length) return '<p class="text-sm text-base-content/60">Sin datos por mes.</p>';
-  return `<div class="overflow-x-auto">
-    <table class="table table-sm">
+function tablaMesesHtml(serie) {
+  if (!serie.length) {
+    return '<p class="text-secondary small mb-0">Sin fechas registradas.</p>';
+  }
+  return `<div class="table-responsive">
+    <table class="table table-sm table-vcenter mb-0">
       <thead>
-        <tr><th>Mes</th><th class="text-right">Matrículas</th><th class="text-right">Calificaciones</th><th class="text-right">Promedio</th></tr>
+        <tr>
+          <th>Mes</th>
+          <th class="text-end">Matrículas</th>
+          <th class="text-end">Calificaciones</th>
+          <th class="text-end">Promedio</th>
+        </tr>
       </thead>
       <tbody>
         ${serie
           .map(
             (mes) => `<tr>
-              <td class="font-medium">${escapeHtml(mes.etiqueta)}</td>
-              <td class="text-right tabular-nums">${mes.matriculas}</td>
-              <td class="text-right tabular-nums">${mes.calificaciones}</td>
-              <td class="text-right tabular-nums">${
-                mes.calificaciones ? mes.promedio.toFixed(2) : "—"
-              }</td>
+              <td class="fw-medium">${escapeHtml(mes.etiqueta)}</td>
+              <td class="text-end">${mes.matriculas}</td>
+              <td class="text-end">${mes.calificaciones}</td>
+              <td class="text-end">${mes.calificaciones ? mes.promedio.toFixed(2) : "—"}</td>
             </tr>`,
           )
           .join("")}
@@ -138,67 +149,245 @@ function tablaMeses(serie) {
   </div>`;
 }
 
+function destruirGraficas() {
+  for (const grafica of graficas) {
+    try {
+      grafica.destroy();
+    } catch {
+      // Una gráfica ya destruida no debe romper el render.
+    }
+  }
+  graficas = [];
+}
+
+function opcionesBase() {
+  const oscuro = document.documentElement.getAttribute("data-bs-theme") === "dark";
+  return {
+    oscuro,
+    foreColor: oscuro ? "#a9b1bd" : "#667382",
+    gridColor: oscuro ? "#2b313a" : "#e8ebef",
+    fontFamily: "InterVariable, system-ui, sans-serif",
+  };
+}
+
+function graficaMatriculas(serie) {
+  const contenedor = document.getElementById("chart-matriculas");
+  if (!contenedor) return;
+  if (!serie.length) {
+    contenedor.innerHTML = '<p class="text-secondary small mb-0">Sin matrículas por mes.</p>';
+    return;
+  }
+  const base = opcionesBase();
+  const grafica = new window.ApexCharts(contenedor, {
+    chart: {
+      type: "bar",
+      height: 280,
+      toolbar: { show: false },
+      fontFamily: base.fontFamily,
+      foreColor: base.foreColor,
+      parentHeightOffset: 0,
+    },
+    series: [{ name: "Matrículas", data: serie.map((mes) => mes.matriculas) }],
+    colors: [PALETA.primary],
+    plotOptions: { bar: { columnWidth: "42%", borderRadius: 6, borderRadiusApplication: "end" } },
+    dataLabels: { enabled: false },
+    stroke: { show: false },
+    grid: { borderColor: base.gridColor, strokeDashArray: 4, padding: { left: 6, right: 6 } },
+    xaxis: {
+      categories: serie.map((mes) => mes.etiqueta),
+      axisBorder: { show: false },
+      axisTicks: { show: false },
+    },
+    yaxis: { labels: { formatter: (valor) => Math.round(valor) }, minTickInterval: 1 },
+    tooltip: { theme: base.oscuro ? "dark" : "light", y: { formatter: (v) => `${v} matrículas` } },
+  });
+  grafica.render();
+  graficas.push(grafica);
+}
+
+function graficaNotas(rangos) {
+  const contenedor = document.getElementById("chart-notas");
+  if (!contenedor) return;
+  const total = rangos.reduce((suma, rango) => suma + rango.valor, 0);
+  if (!total) {
+    contenedor.innerHTML = '<p class="text-secondary small mb-0">Sin calificaciones registradas.</p>';
+    return;
+  }
+  const base = opcionesBase();
+  const grafica = new window.ApexCharts(contenedor, {
+    chart: {
+      type: "donut",
+      height: 280,
+      fontFamily: base.fontFamily,
+      foreColor: base.foreColor,
+      parentHeightOffset: 0,
+    },
+    series: rangos.map((rango) => rango.valor),
+    labels: rangos.map((rango) => rango.label),
+    colors: [PALETA.danger, PALETA.warning, PALETA.info, PALETA.success],
+    legend: { position: "bottom", fontSize: "12px", markers: { size: 6 } },
+    dataLabels: { enabled: false },
+    stroke: { width: 0 },
+    plotOptions: {
+      pie: {
+        donut: {
+          size: "70%",
+          labels: {
+            show: true,
+            total: {
+              show: true,
+              label: "Notas",
+              fontSize: "12px",
+              formatter: () => String(total),
+            },
+            value: { fontSize: "22px", fontWeight: 700 },
+          },
+        },
+      },
+    },
+    tooltip: { theme: base.oscuro ? "dark" : "light" },
+  });
+  grafica.render();
+  graficas.push(grafica);
+}
+
+function graficaPromedios(lista) {
+  const contenedor = document.getElementById("chart-promedio");
+  if (!contenedor) return;
+  if (!lista.length) {
+    contenedor.innerHTML = '<p class="text-secondary small mb-0">Sin promedios por curso.</p>';
+    return;
+  }
+  const base = opcionesBase();
+  const grafica = new window.ApexCharts(contenedor, {
+    chart: {
+      type: "bar",
+      height: 280,
+      toolbar: { show: false },
+      fontFamily: base.fontFamily,
+      foreColor: base.foreColor,
+      parentHeightOffset: 0,
+    },
+    series: [{ name: "Promedio", data: lista.map((item) => Number(item.valor.toFixed(2))) }],
+    colors: [PALETA.success],
+    plotOptions: {
+      bar: { horizontal: true, barHeight: "45%", borderRadius: 6, borderRadiusApplication: "end" },
+    },
+    dataLabels: { enabled: true, formatter: (valor) => valor.toFixed(2), offsetX: 8 },
+    grid: { borderColor: base.gridColor, strokeDashArray: 4 },
+    xaxis: { categories: lista.map((item) => item.label), max: 5, axisBorder: { show: false } },
+    yaxis: { labels: { style: { fontSize: "12px" } } },
+    tooltip: { theme: base.oscuro ? "dark" : "light" },
+  });
+  grafica.render();
+  graficas.push(grafica);
+}
+
 export function renderDashboard(state, actividad = []) {
   const contenedor = document.getElementById("dashboard-content");
   if (!contenedor) return;
 
+  destruirGraficas();
+
   const d = calcularEstadisticas(state, actividad);
   const totalCalificaciones = d.notas.total;
 
-  const insights = d.insights.length
-    ? `<div class="grid gap-2 md:grid-cols-2">${d.insights
-        .map(
-          (item) =>
-            `<div class="alert alert-${item.tono} py-2 text-sm"><span>${escapeHtml(item.texto)}</span></div>`,
-        )
-        .join("")}</div>`
-    : '<p class="text-sm text-base-content/60">Aún no hay datos suficientes para generar análisis.</p>';
-
-  contenedor.innerHTML = `<div class="space-y-5">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="text-xl font-bold tracking-tight">Panel general</h2>
-        <p class="text-sm text-base-content/60">
-          Resumen cuantitativo de las seis colecciones de <code class="rounded bg-base-200 px-1">db.json</code>.
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2 text-xs">
-        <span class="badge badge-ghost">Programas: ${d.totales.programas}</span>
-        <span class="badge badge-ghost">Instructores: ${d.totales.instructores}</span>
-        <span class="badge badge-ghost">Cursos: ${d.totales.cursos}</span>
-        <span class="badge badge-ghost">Matrículas: ${d.totales.matriculas}</span>
-        <span class="badge badge-ghost">Calificaciones: ${d.totales.calificaciones}</span>
+  contenedor.innerHTML = `
+    <div class="page-header">
+      <div class="row align-items-center">
+        <div class="col">
+          <div class="page-pretitle">Resumen académico</div>
+          <h2 class="page-title">Dashboard</h2>
+        </div>
+        <div class="col-auto ms-auto d-print-none">
+          <span class="text-secondary small">Actualizado ${escapeHtml(horaActual())}</span>
+        </div>
       </div>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      ${kpi("Aprendices", d.totales.aprendices, `${plural(d.aprendices.activos, "activo", "activos")} · ${plural(d.aprendices.inactivos, "inactivo", "inactivos")}`)}
-      ${kpi("Promedio general", d.notas.promedio.toFixed(2), `${plural(d.notas.bajas, "nota", "notas")} por debajo de 3.0`, d.notas.bajas ? "text-warning" : "text-success")}
-      ${kpi("Aprobación", `${d.notas.porcentajeAprobacion.toFixed(0)}%`, `${d.notas.aprobadas} de ${totalCalificaciones} calificaciones`, "text-success")}
-      ${kpi("Matrículas", d.totales.matriculas, `${d.totales.cursos} cursos disponibles`, "text-secondary")}
+    <div class="row row-cards g-3">
+      ${kpi({
+        etiqueta: "Aprendices",
+        valor: d.totales.aprendices,
+        detalle: `${plural(d.aprendices.activos, "activo", "activos")} · ${plural(
+          d.aprendices.inactivos,
+          "inactivo",
+          "inactivos",
+        )}`,
+        iconoNombre: "users-group",
+        tono: "primary",
+      })}
+      ${kpi({
+        etiqueta: "Promedio general",
+        valor: d.notas.promedio.toFixed(2),
+        detalle: `${plural(d.notas.bajas, "nota", "notas")} por debajo de 3.0`,
+        iconoNombre: "chart-bar",
+        tono: d.notas.bajas ? "warning" : "success",
+      })}
+      ${kpi({
+        etiqueta: "Aprobación",
+        valor: `${d.notas.porcentajeAprobacion.toFixed(0)}%`,
+        detalle: `${d.notas.aprobadas} de ${totalCalificaciones} calificaciones`,
+        iconoNombre: "circle-check",
+        tono: "success",
+      })}
+      ${kpi({
+        etiqueta: "Matrículas",
+        valor: d.totales.matriculas,
+        detalle: `${d.totales.cursos} cursos disponibles`,
+        iconoNombre: "clipboard-list",
+        tono: "purple",
+      })}
     </div>
 
-    <div class="card border border-base-200 bg-base-100 shadow-sm">
-      <div class="card-body gap-3">
-        <h3 class="card-title text-base">Análisis automático</h3>
-        ${insights}
-      </div>
+    <div class="row row-cards g-3 mt-1">
+      ${tarjeta(
+        "Análisis automático",
+        insightsHtml(d.insights),
+        "",
+        `<span class="badge badge-soft-primary">${d.insights.length} hallazgos</span>`,
+      )}
     </div>
 
-    <div class="grid gap-4 lg:grid-cols-3">
-      ${tarjeta("Matrículas por mes", columnas(d.serieMeses), "lg:col-span-2")}
-      ${tarjeta("Aprobación de calificaciones", anillo(d.notas.porcentajeAprobacion, "notas con 3.0 o más"))}
+    <div class="row row-cards g-3 mt-1">
+      ${tarjeta(
+        "Matrículas por mes",
+        '<div id="chart-matriculas" class="chart"></div>',
+        "col-lg-8",
+        '<span class="text-secondary small">Últimos 6 meses</span>',
+      )}
+      ${tarjeta("Distribución de notas", '<div id="chart-notas" class="chart"></div>', "col-lg-4")}
     </div>
 
-    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      ${tarjeta("Distribución de notas", barras(d.rangos, "text-primary", (valor) => plural(valor, "nota", "notas")))}
-      ${tarjeta("Matrículas por curso", barras(d.porCurso, "text-secondary"))}
-      ${tarjeta("Promedio por curso", barras(d.promedioPorCurso, "text-success", (valor) => valor.toFixed(2)))}
-      ${tarjeta("Aprendices por ciudad", barras(d.porCiudad, "text-info"))}
-      ${tarjeta("Cursos por instructor", barras(d.porInstructor, "text-accent"))}
-      ${tarjeta("Actividad reciente", actividadHtml(d.actividad))}
+    <div class="row row-cards g-3 mt-1">
+      ${tarjeta(
+        "Promedio por curso",
+        '<div id="chart-promedio" class="chart"></div>',
+        "col-lg-7",
+        '<span class="text-secondary small">Escala 0.0 – 5.0</span>',
+      )}
+      ${tarjeta("Matrículas por curso", rankingHtml(d.porCurso, "rank-primary"), "col-lg-5")}
     </div>
 
-    ${tarjeta("Historial cuantitativo por mes", tablaMeses(d.serieMeses))}
-  </div>`;
+    <div class="row row-cards g-3 mt-1">
+      ${tarjeta("Aprendices por ciudad", rankingHtml(d.porCiudad, "rank-info"), "col-md-6 col-xl-4")}
+      ${tarjeta(
+        "Cursos por instructor",
+        rankingHtml(d.porInstructor, "rank-warning"),
+        "col-md-6 col-xl-4",
+      )}
+      ${tarjeta("Actividad reciente", actividadHtml(d.actividad), "col-xl-4")}
+    </div>
+
+    <div class="row row-cards g-3 mt-1">
+      ${tarjeta("Historial cuantitativo por mes", tablaMesesHtml(d.serieMeses))}
+    </div>
+  `;
+
+  requestAnimationFrame(() => {
+    if (!window.ApexCharts) return;
+    graficaMatriculas(d.serieMeses);
+    graficaNotas(d.rangos);
+    graficaPromedios(d.promedioPorCurso);
+  });
 }
