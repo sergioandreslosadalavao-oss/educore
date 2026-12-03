@@ -1,8 +1,13 @@
+
 > educore@1.0.0 start
 > json-server db.json --port 3000 --static public
+
+
   \{^_^}/ hi!
+
   Loading db.json
   Done
+
   Resources
   http://localhost:3000/programas
   http://localhost:3000/aprendices
@@ -10,39 +15,36 @@
   http://localhost:3000/cursos
   http://localhost:3000/matriculas
   http://localhost:3000/calificaciones
+
   Home
   http://localhost:3000
+
   Type s + enter at any time to create a snapshot of the database
-GET /programas 200 9.090 ms - 331
-GET /aprendices 200 10.718 ms - 838
-GET /instructores 200 11.440 ms - 426
-GET /cursos 200 12.477 ms - 598
-GET /matriculas 200 12.981 ms - 507
-GET /calificaciones 200 13.288 ms - 390
-POST /aprendices 201 13.026 ms - 243
-GET /programas 200 2.328 ms - 331
-GET /instructores 200 3.273 ms - 426
-GET /cursos 200 3.845 ms - 598
-GET /matriculas 200 4.406 ms - 507
-GET /aprendices 200 2.746 ms - -
-GET /calificaciones 200 7.321 ms - 390
-DELETE /aprendices/LeFo_9u 200 6.320 ms - 2
-GET /programas 200 2.707 ms - 331
-GET /aprendices 200 2.972 ms - 838
-GET /instructores 200 3.164 ms - 426
-GET /cursos 200 3.297 ms - 598
-GET /matriculas 200 4.098 ms - 507
-GET /calificaciones 200 4.594 ms - 390
-GET /programas 200 3.233 ms - 331
-GET /aprendices 200 3.568 ms - 838
-GET /instructores 200 4.763 ms - 426
-GET /cursos 200 3.019 ms - 598
-GET /matriculas 200 3.543 ms - 507
-GET /calificaciones 200 5.043 ms - 390
-GET /aprendices/id-inexistente-1796301975183 404 5.245 ms - 2
-GET /programas 200 3.218 ms - 331
-GET /aprendices 200 4.057 ms - 838
-GET /instructores 200 5.789 ms - 426
-GET /cursos 200 3.425 ms - 598
-GET /matriculas 200 3.933 ms - 507
-GET /calificaciones 200 4.408 ms - 390
+GET /programas 200 6.821 ms - 331
+GET /programas 200 4.156 ms - 331
+GET /aprendices 200 4.232 ms - 838
+GET /instructores 200 4.200 ms - 426
+GET /cursos 200 4.192 ms - 598
+GET /matriculas 200 4.771 ms - 507
+GET /calificaciones 200 6.303 ms - 390
+POST /aprendices 201 12.351 ms - 243
+GET /programas 200 1.782 ms - 331
+GET /instructores 200 3.275 ms - 426
+GET /cursos 200 4.330 ms - 598
+GET /matriculas 200 7.968 ms - 507
+GET /aprendices 200 5.616 ms - -
+GET /calificaciones 200 10.298 ms - 390
+DELETE /aprendices/zXXJFCd 200 6.134 ms - 2
+GET /programas 200 3.020 ms - 331
+GET /aprendices 200 3.159 ms - 838
+GET /instructores 200 3.358 ms - 426
+GET /cursos 200 3.772 ms - 598
+GET /matriculas 200 4.404 ms - 507
+GET /calificaciones 200 5.334 ms - 390
+GET /programas 200 5.095 ms - 331
+GET /aprendices 200 3.648 ms - 838
+GET /instructores 200 5.962 ms - 426
+GET /cursos 200 8.071 ms - 598
+GET /matriculas 200 8.828 ms - 507
+GET /calificaciones 200 4.911 ms - 390
+GET /aprendices/id-inexistente-1796305705229 404 7.168 ms - 2
