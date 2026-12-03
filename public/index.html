@@ -1,100 +1,90 @@
 <!DOCTYPE html>
-<html lang="es-CO">
+<html lang="es-CO" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EduCore · Gestión Académica</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      corePlugins: { preflight: false },
-    };
-  </script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Librerías locales: no se requiere conexión a internet ni build. -->
+  <link href="vendor/daisyui.css" rel="stylesheet" type="text/css" />
+  <script src="vendor/tailwind-browser.js"></script>
   <link rel="stylesheet" href="estilos.css" />
 </head>
-<body>
-  <div class="app-container">
-    <header class="app-header">
-      <div class="brand">
-        <div class="brand-badge" aria-hidden="true">
-          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+<body class="min-h-screen bg-base-200">
+  <div class="mx-auto max-w-7xl px-4 py-6">
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="grid h-12 w-12 place-items-center rounded-2xl bg-primary text-xl font-black text-primary-content shadow-lg">
+          E
         </div>
         <div>
-          <h1>EduCore</h1>
-          <p class="subtitle">Sistema de gestión académica</p>
+          <h1 class="text-2xl font-bold tracking-tight">EduCore</h1>
+          <p class="text-sm text-base-content/60">Sistema de gestión académica</p>
         </div>
       </div>
-      <span id="connection-status" class="connection connection-pending">
+      <span id="connection-status" class="badge badge-outline connection connection-pending">
         <span class="dot"></span>Conectando...
       </span>
     </header>
 
-    <nav class="tabs" role="tablist" aria-label="Entidades">
-      <button class="tab active" data-entity="programas" role="tab" aria-selected="true">
-        <i data-lucide="book-open" class="tab-icon"></i>Programas
-      </button>
-      <button class="tab" data-entity="aprendices" role="tab" aria-selected="false">
-        <i data-lucide="users" class="tab-icon"></i>Aprendices
-      </button>
-      <button class="tab" data-entity="instructores" role="tab" aria-selected="false">
-        <i data-lucide="user-check" class="tab-icon"></i>Instructores
-      </button>
-      <button class="tab" data-entity="cursos" role="tab" aria-selected="false">
-        <i data-lucide="layers" class="tab-icon"></i>Cursos
-      </button>
-      <button class="tab" data-entity="matriculas" role="tab" aria-selected="false">
-        <i data-lucide="clipboard-list" class="tab-icon"></i>Matrículas
-      </button>
-      <button class="tab" data-entity="calificaciones" role="tab" aria-selected="false">
-        <i data-lucide="award" class="tab-icon"></i>Calificaciones
-      </button>
+    <nav class="tabs tabs-bordered mb-5 overflow-x-auto" role="tablist" aria-label="Secciones">
+      <button class="tab tab-active" data-view="dashboard" role="tab" aria-selected="true">Dashboard</button>
+      <button class="tab" data-view="programas" role="tab" aria-selected="false">Programas</button>
+      <button class="tab" data-view="aprendices" role="tab" aria-selected="false">Aprendices</button>
+      <button class="tab" data-view="instructores" role="tab" aria-selected="false">Instructores</button>
+      <button class="tab" data-view="cursos" role="tab" aria-selected="false">Cursos</button>
+      <button class="tab" data-view="matriculas" role="tab" aria-selected="false">Matrículas</button>
+      <button class="tab" data-view="calificaciones" role="tab" aria-selected="false">Calificaciones</button>
     </nav>
 
-    <main class="card">
-      <div class="card-header">
-        <h2 id="view-title">Programas</h2>
-      </div>
+    <section id="panel-dashboard">
+      <div id="dashboard-content"></div>
+    </section>
 
-      <div class="toolbar">
-        <div class="search-wrap">
-          <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
-          <input id="search" type="search" placeholder="Buscar en esta vista..." aria-label="Buscar" />
+    <section id="panel-entidad" class="hidden">
+      <div class="card border border-base-200 bg-base-100 shadow-sm">
+        <div class="card-body gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="view-title" class="card-title">Programas</h2>
+            <button id="btn-nuevo" class="btn btn-primary btn-sm">+ Nuevo</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <input
+              id="search"
+              type="search"
+              placeholder="Buscar..."
+              aria-label="Buscar"
+              class="input input-bordered input-sm w-full max-w-xs"
+            />
+            <span class="text-sm text-base-content/60"><strong id="count">0</strong> registros</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-box border border-base-200">
+            <table id="tabla" class="table table-zebra table-sm">
+              <thead id="thead"></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="empty" class="state-message hidden"></div>
         </div>
-        <div class="toolbar-right">
-          <span class="counter"><strong id="count">0</strong> registros</span>
-          <button id="btn-nuevo" class="btn">
-            <i data-lucide="plus" class="btn-lucide"></i>Nuevo
-          </button>
-        </div>
       </div>
-
-      <div class="table-responsive">
-        <table id="tabla">
-          <thead id="thead"></thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-
-      <div id="empty" class="state-message hidden"></div>
-    </main>
+    </section>
   </div>
 
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="toast" class="alert shadow-lg hidden" role="status" aria-live="polite"></div>
 
-  <div id="modal-backdrop" class="modal-backdrop hidden">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <div class="modal-header">
-        <h2 id="modal-title">Registro</h2>
-        <button id="btn-cerrar" class="btn-icon" aria-label="Cerrar">&times;</button>
+  <div id="modal-backdrop" class="modal hidden">
+    <div class="modal-box max-w-2xl">
+      <div class="mb-4 flex items-center justify-between gap-4">
+        <h2 id="modal-title" class="text-lg font-bold">Registro</h2>
+        <button id="btn-cerrar" class="btn btn-ghost btn-sm btn-circle" aria-label="Cerrar">✕</button>
       </div>
-      <form id="entity-form" class="form-grid" novalidate></form>
-      <div class="modal-footer">
-        <button type="button" id="btn-cancelar" class="btn btn-secondary">Cancelar</button>
-        <button type="submit" id="btn-guardar" class="btn" form="entity-form">Guardar</button>
+      <form id="entity-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate></form>
+      <div class="modal-action">
+        <button type="button" id="btn-cancelar" class="btn btn-ghost">Cancelar</button>
+        <button type="submit" id="btn-guardar" class="btn btn-primary" form="entity-form">Guardar</button>
       </div>
     </div>
   </div>
