@@ -6,6 +6,7 @@
 import * as api from "./api.js";
 import * as ui from "./ui.js";
 import { ENTIDADES } from "./entidades.js";
+import { validarCampo, validarEntidad, prepararPayload } from "./validacion.js";
 
 const state = {
   programas: [],
@@ -75,10 +76,7 @@ function leerFormulario() {
 
   def.campos.forEach((campo) => {
     const control = form.querySelector(`[name="${campo.name}"]`);
-    const valor = control ? control.value : "";
-    if (campo.cast === "boolean") datos[campo.name] = valor === "true";
-    else if (campo.type === "number") datos[campo.name] = Number(valor);
-    else datos[campo.name] = valor;
+    datos[campo.name] = control ? control.value : "";
   });
 
   return datos;
@@ -102,11 +100,13 @@ function abrirEdicion(id) {
 /* Validaciones previas                                                */
 /* ------------------------------------------------------------------ */
 
-function documentoDuplicado(datos) {
-  return state.aprendices.some(
-    (a) =>
-      String(a.documento).trim() === String(datos.documento).trim() &&
-      String(a.id) !== String(editandoId),
+function existeDuplicado(entidad, campo, valor) {
+  const objetivo = String(valor ?? "").trim().toLowerCase();
+  if (!objetivo) return false;
+  return (state[entidad] ?? []).some(
+    (item) =>
+      String(item[campo] ?? "").trim().toLowerCase() === objetivo &&
+      String(item.id) !== String(editandoId),
   );
 }
 
@@ -119,28 +119,72 @@ function matriculaDuplicada(datos) {
   );
 }
 
+function validarUnicidad(entidad, datos) {
+  if (entidad === "programas" && existeDuplicado("programas", "codigo", datos.codigo)) {
+    return {
+      campos: ["codigo"],
+      mensaje: `El código ${datos.codigo} ya está registrado.`,
+    };
+  }
+
+  if (entidad === "aprendices" || entidad === "instructores") {
+    if (existeDuplicado(entidad, "documento", datos.documento)) {
+      return {
+        campos: ["documento"],
+        mensaje: `El documento ${datos.documento} ya está registrado.`,
+      };
+    }
+    if (existeDuplicado(entidad, "correo", datos.correo)) {
+      return {
+        campos: ["correo"],
+        mensaje: `El correo ${datos.correo} ya está registrado.`,
+      };
+    }
+  }
+
+  if (entidad === "matriculas" && matriculaDuplicada(datos)) {
+    return {
+      campos: ["aprendizId", "cursoId"],
+      mensaje: "Ese aprendiz ya tiene una matrícula en el curso seleccionado.",
+    };
+  }
+
+  return null;
+}
+
 /* ------------------------------------------------------------------ */
 /* Mutaciones                                                          */
 /* ------------------------------------------------------------------ */
 
 async function guardar(evento) {
   evento.preventDefault();
-  const datos = leerFormulario();
+  const crudos = leerFormulario();
 
-  if (entidadActual === "aprendices" && documentoDuplicado(datos)) {
+  const errores = validarEntidad(entidadActual, crudos);
+  if (errores.size) {
+    ui.mostrarErroresFormulario(errores);
     ui.mostrarToast({
       variant: "error",
-      status: 400,
-      message: `El documento ${datos.documento} ya está registrado.`,
+      message:
+        errores.size === 1
+          ? "Revise el campo marcado antes de guardar."
+          : `Revise los ${errores.size} campos marcados antes de guardar.`,
     });
     return;
   }
 
-  if (entidadActual === "matriculas" && matriculaDuplicada(datos)) {
+  const datos = prepararPayload(entidadActual, crudos);
+
+  const errorUnicidad = validarUnicidad(entidadActual, datos);
+  if (errorUnicidad) {
+    errorUnicidad.campos.forEach((nombreCampo) =>
+      ui.marcarErrorCampo(nombreCampo, errorUnicidad.mensaje),
+    );
+    document.querySelector(`#entity-form [name="${errorUnicidad.campos[0]}"]`)?.focus();
     ui.mostrarToast({
       variant: "error",
       status: 400,
-      message: "Ese aprendiz ya tiene una matrícula en el curso seleccionado.",
+      message: errorUnicidad.mensaje,
     });
     return;
   }
@@ -259,7 +303,54 @@ function conectarEventos() {
   });
 
   document.getElementById("btn-nuevo").addEventListener("click", abrirNuevo);
-  document.getElementById("entity-form").addEventListener("submit", guardar);
+
+  const form = document.getElementById("entity-form");
+  form.addEventListener("submit", guardar);
+
+  // Evita caracteres inválidos en campos numéricos (e, E, +, negativos o decimales en enteros).
+  form.addEventListener("keydown", (evento) => {
+    const campo = ENTIDADES[entidadActual].campos.find((c) => c.name === evento.target?.name);
+    if (!campo || campo.type !== "number") return;
+    const bloqueados = ["e", "E", "+"];
+    if (campo.min !== undefined && campo.min >= 0) bloqueados.push("-");
+    if (campo.integer) bloqueados.push(".", ",");
+    if (bloqueados.includes(evento.key)) evento.preventDefault();
+  });
+
+  // Normaliza entrada en tiempo real y limpia el error del campo mientras el usuario escribe.
+  form.addEventListener("input", (evento) => {
+    const campo = ENTIDADES[entidadActual].campos.find((c) => c.name === evento.target?.name);
+    if (!campo) return;
+    if (campo.soloDigitos) {
+      const limpio = evento.target.value.replace(/\D+/g, "");
+      if (limpio !== evento.target.value) {
+        evento.target.value = campo.maxLength ? limpio.slice(0, campo.maxLength) : limpio;
+      }
+    } else if (campo.mayusculas) {
+      const mayus = evento.target.value.toUpperCase();
+      if (mayus !== evento.target.value) evento.target.value = mayus;
+    }
+    ui.limpiarErrorCampo(campo.name);
+  });
+
+  // Valida selects y fechas al cambiar su valor, y limpia otros errores.
+  form.addEventListener("change", (evento) => {
+    const campo = ENTIDADES[entidadActual].campos.find((c) => c.name === evento.target?.name);
+    if (!campo) return;
+    ui.limpiarErrorCampo(campo.name);
+    if (campo.type === "date" || campo.type.startsWith("select")) {
+      const mensaje = validarCampo(campo, evento.target.value);
+      if (mensaje) ui.marcarErrorCampo(campo.name, mensaje);
+    }
+  });
+
+  // Valida al salir del campo para avisar antes de intentar guardar.
+  form.addEventListener("focusout", (evento) => {
+    const campo = ENTIDADES[entidadActual].campos.find((c) => c.name === evento.target?.name);
+    if (!campo) return;
+    const mensaje = validarCampo(campo, evento.target.value);
+    if (mensaje) ui.marcarErrorCampo(campo.name, mensaje);
+  });
   document.getElementById("btn-cancelar").addEventListener("click", ui.cerrarModal);
   document.getElementById("btn-cerrar").addEventListener("click", ui.cerrarModal);
   document.getElementById("modal-backdrop").addEventListener("click", (e) => {

@@ -1,8 +1,6 @@
 # EduCore · Gestión Académica
 
-Cliente web construido con **HTML, CSS y JavaScript sin framework** que consume una API REST
-simulada con **`json-server`**. No hay backend propio: `db.json` es la base de datos y la
-aplicación completa gira alrededor de sus seis colecciones.
+Cliente web construido con **HTML, CSS (Tailwind CSS + hoja de estilos propia), Lucide Icons y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa Bootstrap ni herramientas de compilación: `db.json` es la base de datos y la aplicación completa gira alrededor de sus seis colecciones.
 
 ---
 
@@ -22,17 +20,21 @@ peticiones. La 2.0 reorganiza todo el cliente alrededor del modelo de datos:
 - **`crud.js` desapareció**: sus responsabilidades quedaron en `app.js`.
 - **La prueba de 404** se movió a un enlace directo documentado, sin ocupar pantalla.
 - **`db.json` contiene solo las seis colecciones**, sin metadatos residuales.
+- **Validación de datos antes de enviar**: tipo, longitud, rango y fechas coherentes se comprueban
+  en el cliente; el campo inválido se marca y el formulario explica el motivo.
 
 ### Qué cambió, en una tabla
 
 | Aspecto | Versión anterior | Versión 2.0 |
 | --- | --- | --- |
-| Navegación | 4 vistas fijas | 6 pestañas, una por entidad |
+| Navegación | 4 vistas fijas | 6 pestañas con iconos (`Lucide`), una por entidad |
+| Estilo visual | CSS plano | **Tailwind CSS** + **Lucide Icons** + **Plus Jakarta Sans** (sin Bootstrap) |
 | Definición de tablas y formularios | HTML y JS duplicados por vista | `entidades.js` como fuente única |
 | Panel de peticiones | Visible en la interfaz | Eliminado |
 | Prueba de 404 | Botón en pantalla | Enlace `?demo=404` |
 | Código HTTP | Protagonista del mensaje | Pista discreta al final |
 | CRUD genérico | `crud.js` | Integrado en `app.js` |
+| Validación | Solo `required` de HTML | Control de tipo en tiempo real, rangos, fechas (`min`/`max`) y unicidad al crear o editar |
 
 ---
 
@@ -88,6 +90,7 @@ EduCore/
 │   ├── index.html           # Estructura y vistas
 │   ├── estilos.css          # Presentación
 │   ├── entidades.js         # Modelo de vista: columnas, campos y relaciones
+│   ├── validacion.js        # Reglas de tipo, rango y fecha
 │   ├── api.js               # Capa de servicio: fetch + HttpError
 │   ├── ui.js                # Capa de presentación: DOM, formularios, avisos
 │   └── app.js               # Lógica de interfaz: estado, eventos, controladores
@@ -105,6 +108,7 @@ El desacoplamiento es estricto y verificable:
 | `ui.js` | Renderizar tablas, construir formularios, mostrar avisos y badges | No hace peticiones |
 | `app.js` | Mantener el estado, escuchar eventos, decidir qué operación ejecutar | No escribe HTML |
 | `entidades.js` | Describir cada colección y resolver nombres relacionados | No tiene efectos |
+| `validacion.js` | Validar tipos, rangos y fechas; preparar el objeto para la API | No toca el DOM ni hace peticiones |
 
 Flujo de una operación:
 
@@ -164,6 +168,26 @@ valores visibles. Alta y edición usan el mismo formulario modal; la eliminació
 - **Calificaciones**: nota entre 0.0 y 5.0, observación y fecha. Toda nota **inferior a 3.0** se
   resalta en rojo, tanto la celda como la fila.
 
+### Validación y control de datos
+
+El formulario controla la entrada **en tiempo real** y valida **antes de cualquier petición**, tanto al crear como al modificar registros. Cada campo declara sus reglas en `entidades.js`, `ui.js` aplica restricciones HTML (`min`, `max`, `maxlength`, `inputmode`) y `validacion.js` verifica los tipos y rangos antes de guardar. Si algo falla, el campo se marca en rojo, el mensaje aparece debajo y el foco va al primer error.
+
+| Campo | Regla y control de entrada |
+| --- | --- |
+| Documento | 6 a 12 dígitos (`soloDigitos`, `maxlength="12"`); único en aprendices e instructores |
+| Nombres, apellidos y ciudad | 2 a 60 caracteres (ciudad opcional, 3 a 60); solo letras, espacios, apóstrofes y guiones (al menos una letra) |
+| Textos descriptivos (`nombre`, `nivel`, `especialidad`, `descripcion`, `observacion`) | Deben incluir al menos una letra o número (no acepta solo símbolos como `---`) |
+| Código de programa | 2 a 10 caracteres alfanuméricos o guiones; conversión automática a mayúsculas y único |
+| Correo | Formato `usuario@dominio.com`, hasta 120 caracteres, guardado en minúsculas y único |
+| Teléfono | Opcional; 7 a 10 dígitos (`soloDigitos`, `maxlength="10"`) |
+| Fecha de nacimiento | Restringida en selector (`min`/`max`) y validación entre `01/01/1950` y hoy menos 14 años |
+| Duración de programa y horas de curso | Entero positivo (`1–120` meses / `1–2000` horas); bloquea `e`, `+`, `-` y decimales al escribir |
+| Nota | Entre `0.0` y `5.0`, máximo 1 decimal |
+| Fechas de matrícula y calificación | Entre `01/01/2000` y hoy (zona horaria local) |
+| Listas de selección | Instructor, aprendiz, curso y matrícula son obligatorios; matrícula única por pareja aprendiz–curso |
+
+Además, `prepararPayload` normaliza lo que se envía al crear o editar: recorta extremos, colapsa espacios internos, convierte booleanos y números a su tipo real, y conserva `""` cuando se limpia un campo opcional al modificar. Los duplicados (código de programa, documento o correo en aprendices/instructores, y pareja aprendiz–curso en matrículas) se comprueban antes de enviar la petición.
+
 ### Códigos HTTP
 
 | Código | Cuándo | Cómo se muestra |
@@ -208,14 +232,17 @@ grep -n "documento" db.json
 | Registro creado (`201`) | ![Registro](capturas/07-registro-201.png) |
 | Documento duplicado (`400`) | ![Duplicado](capturas/08-duplicado-400.png) |
 | Recurso inexistente (`404`) | ![404](capturas/09-error-404.png) |
+| Validación de datos por campo | ![Validación](capturas/10-validacion-datos.png) |
+| Validación de rangos numéricos | ![Rangos](capturas/11-validacion-rango.png) |
 
 El log real de la consola del servidor está en
-[`capturas/consola-servidor.log`](capturas/consola-servidor.log):
+[`capturas/consola-servidor.log`](capturas/consola-servidor.log). Obsérvese que solo se registra
+**un** `POST`: los intentos inválidos y el documento duplicado nunca llegaron al servidor.
 
 ```text
-POST /aprendices 201 18.997 ms - 233
-DELETE /aprendices/FB9Mu1S 200 9.824 ms - 2
-GET /aprendices/id-inexistente-1796249854519 404 4.942 ms - 2
+POST /aprendices 201 18.737 ms - 243
+DELETE /aprendices/94sMNTy 200 5.533 ms - 2
+GET /aprendices/id-inexistente-1796250477833 404 5.252 ms - 2
 ```
 
 ---

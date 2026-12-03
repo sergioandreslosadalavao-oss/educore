@@ -4,6 +4,7 @@
  */
 
 import { ENTIDADES, nombreCompleto } from "./entidades.js";
+import { hoyISO, fechaMinima, fechaMaxima } from "./validacion.js";
 
 const STATUS_TEXT = {
   200: "OK",
@@ -115,21 +116,28 @@ export function renderTabla(entidad, filas, state) {
       const enRiesgo = entidad === "calificaciones" && Number(fila.nota) < 3;
       const toggle =
         entidad === "aprendices"
-          ? `<button class="btn-state" data-action="toggle" data-id="${escapeHtml(fila.id)}">${
-              fila.estado === "Activo" ? "Inactivar" : "Activar"
-            }</button>`
+          ? `<button class="btn-state" data-action="toggle" data-id="${escapeHtml(fila.id)}">
+              <i data-lucide="power" class="w-3.5 h-3.5"></i>${
+                fila.estado === "Activo" ? "Inactivar" : "Activar"
+              }</button>`
           : "";
 
       return `<tr class="${enRiesgo ? "fila-riesgo" : ""}">
         ${celdas}
         <td class="acciones">
           ${toggle}
-          <button class="btn-edit" data-action="editar" data-id="${escapeHtml(fila.id)}">Editar</button>
-          <button class="btn-danger" data-action="eliminar" data-id="${escapeHtml(fila.id)}">Eliminar</button>
+          <button class="btn-edit" data-action="editar" data-id="${escapeHtml(fila.id)}">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>Editar
+          </button>
+          <button class="btn-danger" data-action="eliminar" data-id="${escapeHtml(fila.id)}">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Eliminar
+          </button>
         </td>
       </tr>`;
     })
     .join("");
+
+  window.lucide?.createIcons();
 }
 
 /* ------------------------------------------------------------------ */
@@ -164,8 +172,28 @@ function valorInicial(campo, item) {
   if (item && item[campo.name] !== undefined && item[campo.name] !== null) {
     return typeof item[campo.name] === "boolean" ? String(item[campo.name]) : item[campo.name];
   }
-  if (campo.default === "today") return new Date().toISOString().slice(0, 10);
+  if (campo.default === "today") return hoyISO();
   return campo.default ?? "";
+}
+
+function atributosEntrada(campo) {
+  const attrs = [];
+  if (campo.maxLength) attrs.push(`maxlength="${campo.maxLength}"`);
+  if (campo.type === "number") {
+    if (campo.min !== undefined) attrs.push(`min="${campo.min}"`);
+    if (campo.max !== undefined) attrs.push(`max="${campo.max}"`);
+    if (campo.step) attrs.push(`step="${campo.step}"`);
+    attrs.push(`inputmode="${campo.inputmode ?? (campo.integer ? "numeric" : "decimal")}"`);
+  } else if (campo.type === "date") {
+    const minimo = fechaMinima(campo);
+    const maximo = fechaMaxima(campo);
+    if (minimo) attrs.push(`min="${minimo}"`);
+    if (maximo) attrs.push(`max="${maximo}"`);
+  } else if (campo.inputmode) {
+    attrs.push(`inputmode="${campo.inputmode}"`);
+  }
+  if (campo.placeholder) attrs.push(`placeholder="${escapeHtml(campo.placeholder)}"`);
+  return attrs.join(" ");
 }
 
 export function construirFormulario(entidad, item, state) {
@@ -176,6 +204,8 @@ export function construirFormulario(entidad, item, state) {
   form.innerHTML = def.campos
     .map((campo) => {
       const valor = valorInicial(campo, item);
+      const id = `campo-${campo.name}`;
+      const descrito = `aria-describedby="err-${campo.name}"`;
       let control;
 
       if (esSelect(campo.type)) {
@@ -186,23 +216,69 @@ export function construirFormulario(entidad, item, state) {
               `<option value="${escapeHtml(op.v)}" ${String(op.v) === String(valor) ? "selected" : ""}>${escapeHtml(op.t)}</option>`,
           )
           .join("");
-        control = `<select name="${campo.name}" ${campo.required ? "required" : ""}>${placeholder}${opciones}</select>`;
+        control = `<select name="${campo.name}" id="${id}" ${campo.required ? "required" : ""} ${descrito}>${placeholder}${opciones}</select>`;
       } else {
-        const extra = [
-          campo.step ? `step="${campo.step}"` : "",
-          campo.min !== undefined ? `min="${campo.min}"` : "",
-          campo.max !== undefined ? `max="${campo.max}"` : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        control = `<input name="${campo.name}" type="${campo.type}" value="${escapeHtml(valor)}" ${extra} ${
+        control = `<input name="${campo.name}" id="${id}" type="${campo.type}" value="${escapeHtml(valor)}" ${atributosEntrada(campo)} ${
           campo.required ? "required" : ""
-        } />`;
+        } ${descrito} />`;
       }
 
-      return `<label class="field"><span>${escapeHtml(campo.label)}${campo.required ? " *" : ""}</span>${control}</label>`;
+      const ayuda = campo.ayuda ? `<small class="field-hint">${escapeHtml(campo.ayuda)}</small>` : "";
+
+      return `<label class="field" for="${id}">
+        <span>${escapeHtml(campo.label)}${campo.required ? " *" : ""}</span>
+        ${control}
+        ${ayuda}
+        <small class="field-error" id="err-${campo.name}" data-error-for="${campo.name}" role="alert"></small>
+      </label>`;
     })
     .join("");
+}
+
+/* ------------------------------------------------------------------ */
+/* Errores de formulario                                               */
+/* ------------------------------------------------------------------ */
+
+export function marcarErrorCampo(name, mensaje) {
+  const control = document.querySelector(`#entity-form [name="${name}"]`);
+  const error = document.querySelector(`#err-${name}`);
+  if (!control || !error) return;
+
+  if (mensaje) {
+    error.textContent = mensaje;
+    control.setAttribute("aria-invalid", "true");
+    control.classList.add("campo-invalido");
+  } else {
+    error.textContent = "";
+    control.removeAttribute("aria-invalid");
+    control.classList.remove("campo-invalido");
+  }
+}
+
+export function limpiarErrorCampo(name) {
+  marcarErrorCampo(name, null);
+}
+
+export function limpiarErroresFormulario() {
+  document.querySelectorAll("#entity-form .field-error").forEach((el) => {
+    el.textContent = "";
+  });
+  document.querySelectorAll("#entity-form [aria-invalid]").forEach((control) => {
+    control.removeAttribute("aria-invalid");
+    control.classList.remove("campo-invalido");
+  });
+}
+
+export function mostrarErroresFormulario(errores) {
+  limpiarErroresFormulario();
+  let primero = null;
+  for (const [name, mensaje] of errores) {
+    marcarErrorCampo(name, mensaje);
+    if (!primero) primero = name;
+  }
+  if (primero) {
+    document.querySelector(`#entity-form [name="${primero}"]`)?.focus();
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -237,4 +313,5 @@ export function activarVista(entidad) {
     tab.setAttribute("aria-selected", activo ? "true" : "false");
   });
   document.getElementById("view-title").textContent = ENTIDADES[entidad].titulo;
+  window.lucide?.createIcons();
 }

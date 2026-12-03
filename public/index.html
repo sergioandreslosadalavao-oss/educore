@@ -4,14 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EduCore · Gestión Académica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      corePlugins: { preflight: false },
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="estilos.css" />
 </head>
 <body>
   <div class="app-container">
     <header class="app-header">
-      <div>
-        <h1>EduCore</h1>
-        <p class="subtitle">Sistema de gestión académica</p>
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1>EduCore</h1>
+          <p class="subtitle">Sistema de gestión académica</p>
+        </div>
       </div>
       <span id="connection-status" class="connection connection-pending">
         <span class="dot"></span>Conectando...
@@ -19,12 +34,24 @@
     </header>
 
     <nav class="tabs" role="tablist" aria-label="Entidades">
-      <button class="tab active" data-entity="programas" role="tab" aria-selected="true">Programas</button>
-      <button class="tab" data-entity="aprendices" role="tab" aria-selected="false">Aprendices</button>
-      <button class="tab" data-entity="instructores" role="tab" aria-selected="false">Instructores</button>
-      <button class="tab" data-entity="cursos" role="tab" aria-selected="false">Cursos</button>
-      <button class="tab" data-entity="matriculas" role="tab" aria-selected="false">Matrículas</button>
-      <button class="tab" data-entity="calificaciones" role="tab" aria-selected="false">Calificaciones</button>
+      <button class="tab active" data-entity="programas" role="tab" aria-selected="true">
+        <i data-lucide="book-open" class="tab-icon"></i>Programas
+      </button>
+      <button class="tab" data-entity="aprendices" role="tab" aria-selected="false">
+        <i data-lucide="users" class="tab-icon"></i>Aprendices
+      </button>
+      <button class="tab" data-entity="instructores" role="tab" aria-selected="false">
+        <i data-lucide="user-check" class="tab-icon"></i>Instructores
+      </button>
+      <button class="tab" data-entity="cursos" role="tab" aria-selected="false">
+        <i data-lucide="layers" class="tab-icon"></i>Cursos
+      </button>
+      <button class="tab" data-entity="matriculas" role="tab" aria-selected="false">
+        <i data-lucide="clipboard-list" class="tab-icon"></i>Matrículas
+      </button>
+      <button class="tab" data-entity="calificaciones" role="tab" aria-selected="false">
+        <i data-lucide="award" class="tab-icon"></i>Calificaciones
+      </button>
     </nav>
 
     <main class="card">
@@ -33,10 +60,15 @@
       </div>
 
       <div class="toolbar">
-        <input id="search" type="search" placeholder="Buscar..." aria-label="Buscar" />
+        <div class="search-wrap">
+          <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+          <input id="search" type="search" placeholder="Buscar en esta vista..." aria-label="Buscar" />
+        </div>
         <div class="toolbar-right">
           <span class="counter"><strong id="count">0</strong> registros</span>
-          <button id="btn-nuevo" class="btn">+ Nuevo</button>
+          <button id="btn-nuevo" class="btn">
+            <i data-lucide="plus" class="btn-lucide"></i>Nuevo
+          </button>
         </div>
       </div>
 
@@ -59,7 +91,7 @@
         <h2 id="modal-title">Registro</h2>
         <button id="btn-cerrar" class="btn-icon" aria-label="Cerrar">&times;</button>
       </div>
-      <form id="entity-form" class="form-grid"></form>
+      <form id="entity-form" class="form-grid" novalidate></form>
       <div class="modal-footer">
         <button type="button" id="btn-cancelar" class="btn btn-secondary">Cancelar</button>
         <button type="submit" id="btn-guardar" class="btn" form="entity-form">Guardar</button>
