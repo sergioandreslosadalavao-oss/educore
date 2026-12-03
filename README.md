@@ -1,6 +1,6 @@
 # EduCore · Gestión Académica
 
-Cliente web construido con **HTML, CSS (Tailwind CSS 4 + daisyUI 5 + hoja de estilos propia) y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa herramientas de compilación: `db.json` es la base de datos, las librerías de estilos quedan vendorizadas en `public/vendor/` y la aplicación completa gira alrededor de sus seis colecciones.
+Cliente web construido con **HTML, CSS (Tabler UI + hoja de estilos propia) y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa herramientas de compilación: `db.json` es la base de datos, las librerías de estilos, gráficas y fuentes quedan vendorizadas en `public/vendor/` y la aplicación completa gira alrededor de sus seis colecciones.
 
 ---
 
@@ -9,8 +9,11 @@ Cliente web construido con **HTML, CSS (Tailwind CSS 4 + daisyUI 5 + hoja de est
 La 2.0 reorganizó el cliente alrededor del modelo de datos y agregó validación. La 3.0
 trabaja la presentación y la lectura cuantitativa de la información:
 
-- **Tailwind CSS 4 + daisyUI 5**, servidos localmente desde `public/vendor/`. No hay CDN,
-  no hay `npm build` y la interfaz funciona sin conexión a internet.
+- **Tabler UI 1.8.1** como sistema de diseño (Bootstrap 5, componentes de dashboard,
+  tablas, formularios, modales y tema claro/oscuro), servido localmente desde
+  `public/vendor/`. No hay CDN, no hay `npm build` y la interfaz funciona sin conexión.
+- **ApexCharts 4** para las gráficas y **tipografía Inter** variable, también locales.
+- **Iconos de Tabler como SVG inline** (`iconos.js`): sin webfonts ni peticiones extra.
 - **Dashboard como vista inicial**: indicadores, análisis automático, distribución de notas,
   matrículas por curso y por mes, promedios y actividad reciente.
 - **`estadisticas.js`** concentra los cálculos como funciones puras; **`dashboard.js`** solo
@@ -25,8 +28,11 @@ trabaja la presentación y la lectura cuantitativa de la información:
 | Aspecto | Versión 2.0 | Versión 3.0 |
 | --- | --- | --- |
 | Navegación | 6 pestañas por entidad | **Dashboard + 6 pestañas** |
-| Estilo visual | Tailwind por CDN + CSS propio | **Tailwind 4 + daisyUI 5 vendorizados** |
+| Estilo visual | Tailwind por CDN + CSS propio | **Tabler UI + Inter, todo vendorizado** |
 | Dependencia de red | Requería CDN para estilos | **Sin CDN: todo se sirve desde el proyecto** |
+| Gráficas | Barras y anillo dibujados a mano | **ApexCharts: barras, dona y barras horizontales** |
+| Iconos | Lucide por CDN | **SVG inline de Tabler, sin peticiones** |
+| Tema | Solo claro | **Claro y oscuro, con preferencia guardada** |
 | Análisis | No existía | KPIs, promedios, distribución, series por mes e insights |
 | Actividad | No se registraba | Historial local de operaciones de la interfaz |
 | Vista inicial | Programas | Dashboard |
@@ -41,8 +47,8 @@ trabaja la presentación y la lectura cuantitativa de la información:
 > El cliente usa módulos ES, por lo que debe servirse por HTTP. Abrir `public/index.html` con
 > `file://` rompe las importaciones.
 >
-> Las librerías de estilos están en `public/vendor/`, así que **no se necesita internet** para ver
-> la interfaz. Tampoco hay paso de compilación.
+> Las librerías de estilos, iconos, gráficas y fuentes están en `public/vendor/`, así que **no se
+> necesita internet** para ver la interfaz. Tampoco hay paso de compilación.
 
 `json-server` está fijado en **0.17.4** porque esa versión registra cada petición en la consola del
 servidor; la rama 1.x beta no lo hace y se perdería la evidencia de la Fase 1.
@@ -86,12 +92,13 @@ EduCore/
 ├── db.json                  # Base de datos: seis colecciones
 ├── public/
 │   ├── index.html           # Estructura, dashboard y vistas
-│   ├── estilos.css          # Ajustes propios sobre Tailwind/daisyUI
-│   ├── vendor/              # Tailwind 4 y daisyUI 5 servidos localmente
+│   ├── estilos.css          # Identidad de EduCore sobre Tabler
+│   ├── vendor/              # Tabler, ApexCharts, Inter y utilidades locales
 │   ├── entidades.js         # Modelo de vista: columnas, campos y relaciones
 │   ├── validacion.js        # Reglas de tipo, rango y fecha
 │   ├── estadisticas.js      # Cálculos del dashboard (funciones puras)
 │   ├── historial.js         # Actividad local de la interfaz (localStorage)
+│   ├── iconos.js            # Iconos de Tabler como SVG inline
 │   ├── dashboard.js         # Presentación del dashboard
 │   ├── api.js               # Capa de servicio: fetch + HttpError
 │   ├── ui.js                # Capa de presentación: DOM, formularios, avisos
@@ -113,6 +120,7 @@ El desacoplamiento es estricto y verificable:
 | `validacion.js` | Validar tipos, rangos y fechas; preparar el objeto para la API | No toca el DOM ni hace peticiones |
 | `estadisticas.js` | Calcular KPIs, promedios, distribuciones y series | No toca el DOM ni hace peticiones |
 | `dashboard.js` | Escribir el HTML del dashboard a partir de las métricas | No hace peticiones |
+| `iconos.js` | Devolver el SVG inline de un icono de Tabler | No toca el estado ni el DOM global |
 | `historial.js` | Guardar y leer actividad en `localStorage` | No reemplaza a `db.json` |
 
 Flujo de una operación:
@@ -165,10 +173,10 @@ elimina un registro.
 | --- | --- |
 | Indicadores | Aprendices (activos/inactivos), promedio general, porcentaje de aprobación y matrículas |
 | Análisis automático | Frases generadas a partir de los datos: proporción de activos, notas bajo 3.0, curso con más matrículas, mejor promedio, mes con más matrículas, instructor con más cursos y duración media |
-| Matrículas por mes | Columnas de los últimos seis meses con actividad |
-| Aprobación | Anillo con el porcentaje de notas mayores o iguales a 3.0 |
-| Distribución de notas | Conteo por rangos `0.0–2.9`, `3.0–3.9`, `4.0–4.4`, `4.5–5.0` |
-| Rankings | Matrículas por curso, promedio por curso, aprendices por ciudad y cursos por instructor |
+| Matrículas por mes | Barras de los últimos seis meses con actividad |
+| Distribución de notas | Dona de ApexCharts por rangos `0.0–2.9`, `3.0–3.9`, `4.0–4.4`, `4.5–5.0` |
+| Promedio por curso | Barras horizontales en escala `0.0–5.0` |
+| Rankings | Matrículas por curso, aprendices por ciudad y cursos por instructor |
 | Actividad reciente | Últimas operaciones hechas desde este navegador |
 | Historial por mes | Tabla con matrículas, calificaciones y promedio de cada mes |
 
@@ -267,9 +275,9 @@ El log real de la consola del servidor está en
 **un** `POST`: los intentos inválidos y el documento duplicado nunca llegaron al servidor.
 
 ```text
-POST /aprendices 201 13.026 ms - 243
-DELETE /aprendices/LeFo_9u 200 6.320 ms - 2
-GET /aprendices/id-inexistente-1796301975183 404 5.245 ms - 2
+POST /aprendices 201 12.351 ms - 243
+DELETE /aprendices/zXXJFCd 200 6.134 ms - 2
+GET /aprendices/id-inexistente-1796305705229 404 7.168 ms - 2
 ```
 
 ---
@@ -291,7 +299,7 @@ refactor(ui): centrar la interfaz en las seis entidades de db.json
 test: recapturar las nueve vistas y el log real del servidor
 docs: README alineado a la interfaz por entidades y a las nuevas capturas
 feat: Mejora de sistema de insercion de datos para mas seguridad
-feat(ui): rediseño visual con Tailwind y daisyUI locales
+feat(ui): rediseño visual con Tabler, ApexCharts e iconos locales
 feat(dashboard): panel cuantitativo con análisis e historial de actividad
 test: recapturar evidencias con la interfaz visual y el dashboard
 docs: documentar la interfaz visual y el dashboard
