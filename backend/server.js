@@ -17,10 +17,13 @@ const DB = {
   database: process.env.DB_NAME || 'tienda'
 };
 
+// Catálogo propio de la tienda para una base de datos vacía.
 const INICIALES = [
   ['Café del Huila 500 g', 18000],
   ['Achiras de Neiva x 12', 6500],
-  ['Bizcochos de achira', 4000]
+  ['Bizcochos de achira', 4000],
+  ['Panela de La Plata 1 kg', 4500],
+  ['Aguacate Hass de Cauca x 6', 9000]
 ];
 
 let pool = null;            // conexión a MySQL (si se usa)

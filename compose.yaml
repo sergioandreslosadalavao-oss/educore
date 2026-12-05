@@ -1,6 +1,9 @@
 services:
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
     ports:
       - "8080:80"
     depends_on:
@@ -33,7 +36,7 @@ services:
     restart: unless-stopped
 
   adminer:
-    image: adminer:latest
+    image: adminer:4.17.1
     ports:
       - "8081:8080"
     depends_on:

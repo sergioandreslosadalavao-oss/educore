@@ -42,7 +42,7 @@ export default function App() {
     <main className="contenedor">
       <header>
         <h1>{salud?.tienda || 'Tienda SENA'}</h1>
-        <p className="sub">Aplicación de ejemplo · Curso Docker · SENA CIES</p>
+        <p className="sub">Crimson Store · Productos del Huila · Tienda de Sergio Losada</p>
       </header>
 
       {error && <p className="error">{error}</p>}

@@ -1,5 +1,5 @@
 # 1. Imagen base liviana y con versión fija
-FROM node:20-alpine
+FROM node:20.19.6-alpine
 
 # 2. Carpeta de trabajo
 WORKDIR /app
