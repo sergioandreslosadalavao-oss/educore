@@ -1,0 +1,81 @@
+/* ==========================================================================
+   tokens.css — Paleta natural orgánica sobre Bootstrap 5.3
+   Tonos sobrios de bosque, hoja, piedra y lino sin gradientes artificiales.
+   ========================================================================== */
+
+@font-face {
+  font-family: "InterVariable";
+  src: url("../assets/vendor/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root,
+[data-bs-theme="light"] {
+  --bs-font-sans-serif: "InterVariable", system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+
+  /* Verde bosque natural */
+  --bs-primary: #2d5a3f;
+  --bs-primary-rgb: 45, 90, 63;
+  --bs-success: #2e7d32;
+  --bs-success-rgb: 46, 125, 50;
+  --bs-info: #2b6e6c;
+  --bs-info-rgb: 43, 110, 108;
+  --bs-warning: #b45309;
+  --bs-warning-rgb: 180, 83, 9;
+  --bs-danger: #b83a34;
+  --bs-danger-rgb: 184, 58, 52;
+
+  /* Superficies orgánicas (lino, papel y piedra) */
+  --bs-body-bg: #f4f5f0;
+  --bs-body-color: #1c241f;
+  --bs-secondary-color: #5c6961;
+  --bs-tertiary-bg: #edf0ea;
+  --bs-border-color: #d8ded3;
+
+  --bs-link-color: #2d5a3f;
+  --bs-link-hover-color: #20422d;
+
+  /* Tokens propios */
+  --edu-surface: #ffffff;
+  --edu-surface-alt: #f8f9f6;
+  --edu-primary-hover: #224731;
+  --edu-primary-soft: #e6efe9;
+  --edu-moss: #5c7a3b;
+  --edu-earth: #7c583c;
+  --edu-radius: 10px;
+  --edu-radius-sm: 8px;
+  --edu-shadow: 0 1px 3px rgba(28, 36, 31, 0.06), 0 4px 12px -6px rgba(28, 36, 31, 0.08);
+}
+
+[data-bs-theme="dark"] {
+  --bs-primary: #458961;
+  --bs-primary-rgb: 69, 137, 97;
+  --bs-success: #469650;
+  --bs-success-rgb: 70, 150, 80;
+  --bs-info: #3f8f8c;
+  --bs-info-rgb: 63, 143, 140;
+  --bs-warning: #d97706;
+  --bs-warning-rgb: 217, 119, 6;
+  --bs-danger: #cf564f;
+  --bs-danger-rgb: 207, 86, 79;
+
+  --bs-body-bg: #121714;
+  --bs-body-color: #e5eae6;
+  --bs-secondary-color: #9aa89f;
+  --bs-tertiary-bg: #1c241f;
+  --bs-border-color: #2b362f;
+
+  --bs-link-color: #6ab086;
+  --bs-link-hover-color: #8cc9a4;
+
+  --edu-surface: #18201b;
+  --edu-surface-alt: #1e2822;
+  --edu-primary-hover: #366e4d;
+  --edu-primary-soft: rgba(69, 137, 97, 0.16);
+  --edu-moss: #7ca352;
+  --edu-earth: #a87b56;
+  --edu-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+}

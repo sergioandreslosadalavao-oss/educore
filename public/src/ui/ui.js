@@ -3,7 +3,7 @@
  * Transforma datos en HTML y muestra mensajes. No realiza peticiones HTTP.
  */
 
-import { ENTIDADES, nombreCompleto } from "./entidades.js";
+import { ENTIDADES, nombreCompleto } from "../config/entidades.js";
 import { icono } from "./iconos.js";
 
 const STATUS_TEXT = {
@@ -100,14 +100,106 @@ export function setConnectionState(state, text) {
     error: "badge-soft-danger",
   };
   badge.className = `badge connection ${estilos[state] ?? "badge-soft-secondary"}`;
-  badge.innerHTML = `<span class="dot"></span>${escapeHtml(text)}`;
+  badge.title = text;
+  badge.innerHTML = `<span class="dot"></span><span class="connection-text">${escapeHtml(text)}</span>`;
 }
 
 /* ------------------------------------------------------------------ */
 /* Tabla                                                               */
 /* ------------------------------------------------------------------ */
 
+function renderTarjetasProgramas(filas) {
+  const grid = document.getElementById("programas-cards");
+  const wrapper = document.getElementById("tabla-wrapper");
+  const empty = document.getElementById("empty");
+  if (!grid || !wrapper) return;
+
+  wrapper.classList.add("hidden");
+
+  if (!filas.length) {
+    grid.classList.add("hidden");
+    grid.innerHTML = "";
+    empty.classList.remove("hidden");
+    const subtitulo = empty.querySelector(".empty-subtitle");
+    if (subtitulo) subtitulo.textContent = "No hay programas registrados todavía.";
+    return;
+  }
+
+  empty.classList.add("hidden");
+  grid.classList.remove("hidden");
+
+  grid.innerHTML = filas
+    .map((prog) => {
+      return `<article class="programa-card">
+        <button
+          class="programa-header"
+          type="button"
+          aria-expanded="false"
+        >
+          <div class="min-w-0">
+            <div class="d-flex align-items-center flex-wrap gap-2">
+              <span class="programa-code">${escapeHtml(prog.codigo ?? "—")}</span>
+              ${estadoBadge(prog.estado)}
+            </div>
+            <div class="programa-title">${escapeHtml(prog.nombre)}</div>
+            <div class="programa-summary">${escapeHtml(prog.nivel ?? "—")} · ${escapeHtml(
+              String(prog.duracion ?? "—"),
+            )} meses</div>
+          </div>
+          <span class="programa-toggle-pill">
+            <span class="programa-toggle-text">Ver más</span>
+            <span class="programa-chevron">${icono("chevron-down")}</span>
+          </span>
+        </button>
+
+        <div class="programa-collapse">
+          <div class="programa-collapse-inner">
+            <div class="programa-body">
+              <div class="programa-meta">
+                <div>
+                  <div class="programa-meta-label">Nivel de formación</div>
+                  <div class="programa-meta-value">${escapeHtml(prog.nivel ?? "—")}</div>
+                </div>
+                <div>
+                  <div class="programa-meta-label">Duración</div>
+                  <div class="programa-meta-value">${escapeHtml(String(prog.duracion ?? "—"))} meses</div>
+                </div>
+                <div>
+                  <div class="programa-meta-label">Código</div>
+                  <div class="programa-meta-value">${escapeHtml(prog.codigo ?? "—")}</div>
+                </div>
+                <div>
+                  <div class="programa-meta-label">Estado</div>
+                  <div class="programa-meta-value">${estadoBadge(prog.estado)}</div>
+                </div>
+              </div>
+              <div class="programa-actions">
+                <button class="btn-action btn-action-edit" data-action="editar" data-id="${escapeHtml(
+                  prog.id,
+                )}" type="button">${icono("pencil")}<span>Editar</span></button>
+                <button class="btn-action btn-action-delete" data-action="eliminar" data-id="${escapeHtml(
+                  prog.id,
+                )}" type="button">${icono("trash")}<span>Eliminar</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>`;
+    })
+    .join("");
+}
+
 export function renderTabla(entidad, filas, state) {
+  document.getElementById("count").textContent = filas.length;
+
+  if (entidad === "programas") {
+    renderTarjetasProgramas(filas);
+    return;
+  }
+
+  document.getElementById("programas-cards")?.classList.add("hidden");
+  document.getElementById("tabla-wrapper")?.classList.remove("hidden");
+
   const def = ENTIDADES[entidad];
   const thead = document.getElementById("thead");
   const tbody = document.getElementById("tbody");
@@ -119,9 +211,7 @@ export function renderTabla(entidad, filas, state) {
       (columna) =>
         `<th>${escapeHtml(columna.label)}</th>`,
     )
-    .join("")}<th class="w-1"></th></tr>`;
-
-  document.getElementById("count").textContent = filas.length;
+    .join("")}<th class="text-end">Acciones</th></tr>`;
 
   if (!filas.length) {
     table.classList.add("hidden");
@@ -142,29 +232,29 @@ export function renderTabla(entidad, filas, state) {
       const celdas = def.columnas
         .map((columna) => {
           const valor = columna.valor(fila, state);
-          if (columna.tipo === "estado") return `<td>${estadoBadge(valor)}</td>`;
+          const label = `data-label="${escapeHtml(columna.label)}"`;
+          if (columna.tipo === "estado") return `<td ${label}>${estadoBadge(valor)}</td>`;
           if (columna.tipo === "fecha") {
-            return `<td class="text-secondary small">${escapeHtml(formatDate(valor))}</td>`;
+            return `<td ${label} class="text-secondary small">${escapeHtml(formatDate(valor))}</td>`;
           }
           if (columna.tipo === "nota") {
             const nota = Number(valor);
             const baja = nota < 3;
-            return `<td><span class="badge nota badge-soft-${
+            return `<td ${label}><span class="badge nota badge-soft-${
               baja ? "danger" : "success"
             }">${nota.toFixed(1)}</span></td>`;
           }
-          return `<td>${escapeHtml(valor)}</td>`;
+          return `<td ${label}>${escapeHtml(valor)}</td>`;
         })
         .join("");
 
       const enRiesgo = entidad === "calificaciones" && Number(fila.nota) < 3;
+      const textoEstado = fila.estado === "Activo" ? "Inactivar" : "Activar";
       const toggle =
         entidad === "aprendices"
-          ? `<button class="btn btn-sm btn-ghost-success" data-action="toggle" data-id="${escapeHtml(
+          ? `<button class="btn-action btn-action-toggle" data-action="toggle" data-id="${escapeHtml(
               fila.id,
-            )}" title="${fila.estado === "Activo" ? "Inactivar" : "Activar"}" aria-label="${
-              fila.estado === "Activo" ? "Inactivar" : "Activar"
-            }">${icono("user-check")}</button>`
+            )}" type="button" title="${textoEstado}">${icono("user-check")}<span>${textoEstado}</span></button>`
           : "";
 
       return `<tr class="${enRiesgo ? "fila-riesgo" : ""}">
@@ -172,12 +262,12 @@ export function renderTabla(entidad, filas, state) {
         <td>
           <div class="row-actions">
             ${toggle}
-            <button class="btn btn-sm btn-ghost-secondary" data-action="editar" data-id="${escapeHtml(
+            <button class="btn-action btn-action-edit" data-action="editar" data-id="${escapeHtml(
               fila.id,
-            )}" title="Editar" aria-label="Editar">${icono("pencil")}</button>
-            <button class="btn btn-sm btn-ghost-danger" data-action="eliminar" data-id="${escapeHtml(
+            )}" type="button" title="Editar">${icono("pencil")}<span>Editar</span></button>
+            <button class="btn-action btn-action-delete" data-action="eliminar" data-id="${escapeHtml(
               fila.id,
-            )}" title="Eliminar" aria-label="Eliminar">${icono("trash")}</button>
+            )}" type="button" title="Eliminar">${icono("trash")}<span>Eliminar</span></button>
           </div>
         </td>
       </tr>`;
@@ -238,16 +328,41 @@ function atributosEntrada(campo) {
 
 const anchoCompleto = (campo) => campo.name === "descripcion" || campo.name === "observacion";
 
+const GRUPOS_FORMULARIO = {
+  aprendices: {
+    documento: "Identificación personal",
+    correo: "Contacto y ubicación",
+    estado: "Estado académico",
+  },
+  instructores: {
+    documento: "Identificación personal",
+    correo: "Contacto y especialidad",
+    estado: "Disponibilidad",
+  },
+  programas: {
+    nombre: "Información del programa",
+    duracion: "Duración y estado",
+  },
+  cursos: {
+    nombre: "Datos del curso o ficha",
+    horas: "Asignación y estado",
+  },
+};
+
 export function construirFormulario(entidad, item, state) {
   const def = ENTIDADES[entidad];
   const form = document.getElementById("entity-form");
   const esSelect = (tipo) => tipo.startsWith("select");
+  const grupos = GRUPOS_FORMULARIO[entidad] ?? {};
 
   form.innerHTML = def.campos
     .map((campo) => {
       const valor = valorInicial(campo, item);
       const id = `campo-${campo.name}`;
       const descrito = `aria-describedby="err-${campo.name}"`;
+      const tituloGrupo = grupos[campo.name]
+        ? `<div class="col-12"><div class="form-section-title">${escapeHtml(grupos[campo.name])}</div></div>`
+        : "";
       let control;
 
       if (esSelect(campo.type)) {
@@ -260,13 +375,13 @@ export function construirFormulario(entidad, item, state) {
               }>${escapeHtml(op.t)}</option>`,
           )
           .join("");
-        control = `<select name="${campo.name}" id="${id}" class="form-select" ${
+        control = `<select name="${campo.name}" id="${id}" class="form-select edu-input" ${
           campo.required ? "required" : ""
         } ${descrito}>${placeholder}${opciones}</select>`;
       } else {
         control = `<input name="${campo.name}" id="${id}" type="${campo.type}" value="${escapeHtml(
           valor,
-        )}" class="form-control" ${atributosEntrada(campo)} ${
+        )}" class="form-control edu-input" ${atributosEntrada(campo)} ${
           campo.required ? "required" : ""
         } ${descrito} />`;
       }
@@ -275,8 +390,8 @@ export function construirFormulario(entidad, item, state) {
         ? `<small class="field-hint">${escapeHtml(campo.ayuda)}</small>`
         : "";
 
-      return `<div class="col-12 ${anchoCompleto(campo) ? "" : "col-md-6"}">
-        <label class="form-label" for="${id}">
+      return `${tituloGrupo}<div class="col-12 ${anchoCompleto(campo) ? "" : "col-md-6"}">
+        <label class="form-label edu-label" for="${id}">
           ${escapeHtml(campo.label)}${campo.required ? ' <span class="text-danger">*</span>' : ""}
         </label>
         ${control}
@@ -358,9 +473,11 @@ export function cerrarModal() {
 
 export function setGuardando(guardando) {
   const boton = document.getElementById("btn-guardar");
+  const label = document.getElementById("btn-guardar-label");
   if (!boton) return;
   boton.disabled = guardando;
-  boton.textContent = guardando ? "Guardando..." : "Guardar";
+  if (label) label.textContent = guardando ? "Guardando..." : "Guardar registro";
+  else boton.textContent = guardando ? "Guardando..." : "Guardar registro";
 }
 
 /* ------------------------------------------------------------------ */
@@ -376,10 +493,27 @@ export function activarVista(vista) {
     tab.setAttribute("aria-selected", activo ? "true" : "false");
   });
 
+  document.querySelectorAll(".edu-navbar .dropdown").forEach((drop) => {
+    const toggle = drop.querySelector(".dropdown-toggle");
+    const tieneActivo = Boolean(drop.querySelector(".dropdown-item.active"));
+    toggle?.classList.toggle("is-active-group", tieneActivo);
+  });
+
+  const navCollapse = document.getElementById("navbarMain");
+  if (navCollapse?.classList.contains("show") && window.bootstrap?.Collapse) {
+    window.bootstrap.Collapse.getOrCreateInstance(navCollapse).hide();
+  }
+
   document.getElementById("panel-dashboard")?.classList.toggle("hidden", !esDashboard);
   document.getElementById("panel-entidad")?.classList.toggle("hidden", esDashboard);
 
   if (!esDashboard && ENTIDADES[vista]) {
     document.getElementById("view-title").textContent = ENTIDADES[vista].titulo;
+    const btnLabel = document.getElementById("btn-nuevo-label");
+    if (btnLabel) {
+      const singular = ENTIDADES[vista].singular;
+      const prefijo = vista === "matriculas" || vista === "calificaciones" ? "Nueva" : "Nuevo";
+      btnLabel.textContent = `${prefijo} ${singular}`;
+    }
   }
 }

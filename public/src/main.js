@@ -1,14 +1,14 @@
 /**
- * app.js — Lógica de interfaz (controladores).
+ * main.js — Lógica de interfaz (controladores).
  * Orquesta estado, eventos y peticiones para las seis entidades de db.json.
  */
 
-import * as api from "./api.js";
-import * as ui from "./ui.js";
-import * as historial from "./historial.js";
-import { renderDashboard } from "./dashboard.js";
-import { ENTIDADES, nombreCompleto } from "./entidades.js";
-import { validarCampo, validarEntidad, prepararPayload } from "./validacion.js";
+import * as api from "./services/api.js";
+import * as ui from "./ui/ui.js";
+import * as historial from "./services/historial.js";
+import { renderDashboard } from "./ui/dashboard.js";
+import { ENTIDADES, nombreCompleto } from "./config/entidades.js";
+import { validarCampo, validarEntidad, prepararPayload } from "./domain/validacion.js";
 
 const state = {
   programas: [],
@@ -364,8 +364,11 @@ function irAVista(vista) {
 /* ------------------------------------------------------------------ */
 
 function conectarEventos() {
-  document.querySelectorAll(".tab").forEach((tab) => {
-    tab.addEventListener("click", () => irAVista(tab.dataset.view));
+  document.querySelectorAll(".tab, .navbar-brand[data-view]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      if (el.tagName === "A") e.preventDefault();
+      irAVista(el.dataset.view);
+    });
   });
 
   document.getElementById("btn-nuevo").addEventListener("click", abrirNuevo);
@@ -441,6 +444,28 @@ function conectarEventos() {
     if (action === "editar") abrirEdicion(id);
     if (action === "eliminar") eliminar(id);
     if (action === "toggle") alternarEstado(id);
+  });
+
+  const programasGrid = document.getElementById("programas-cards");
+  programasGrid?.addEventListener("click", (evento) => {
+    const accion = evento.target.closest("button[data-action]");
+    if (accion) {
+      const { action, id } = accion.dataset;
+      if (action === "editar") abrirEdicion(id);
+      if (action === "eliminar") eliminar(id);
+      return;
+    }
+
+    const header = evento.target.closest(".programa-header");
+    if (header) {
+      const card = header.closest(".programa-card");
+      if (card) {
+        const abierto = card.classList.toggle("is-open");
+        header.setAttribute("aria-expanded", abierto ? "true" : "false");
+        const label = header.querySelector(".programa-toggle-text");
+        if (label) label.textContent = abierto ? "Ocultar" : "Ver más";
+      }
+    }
   });
 
   document.addEventListener("keydown", (e) => {

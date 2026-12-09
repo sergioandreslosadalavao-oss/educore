@@ -1,0 +1,669 @@
+/* ==========================================================================
+   components.css — Tarjetas, programas desplegables, KPIs, tablas y modales
+   ========================================================================== */
+
+.card {
+  background-color: var(--edu-surface);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--edu-radius);
+  box-shadow: var(--edu-shadow);
+}
+
+.card-header {
+  background-color: transparent;
+  border-bottom: 1px solid var(--bs-border-color);
+  padding: 0.85rem 1.1rem;
+}
+
+.card-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+
+.search-box {
+  position: relative;
+  width: min(22rem, 100%);
+}
+
+.search-box .search-addon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--bs-secondary-color);
+  pointer-events: none;
+}
+
+.search-box .form-control {
+  padding-left: 2.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   Tarjetas desplegables de Programas
+   -------------------------------------------------------------------------- */
+
+.programas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  align-items: start;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+}
+
+.programa-card {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--edu-radius);
+  background-color: var(--edu-surface-alt);
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.programa-card.is-open {
+  border-color: var(--bs-primary);
+  background-color: var(--edu-surface);
+  box-shadow: var(--edu-shadow);
+}
+
+.programa-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--bs-body-color);
+  text-align: left;
+  cursor: pointer;
+}
+
+.programa-header:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.programa-code {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background-color: var(--edu-primary-soft);
+  color: var(--bs-primary);
+}
+
+.programa-title {
+  font-weight: 600;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  margin-top: 0.3rem;
+}
+
+.programa-summary {
+  font-size: 0.8rem;
+  color: var(--bs-secondary-color);
+  margin-top: 0.2rem;
+}
+
+.programa-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: none;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--bs-primary);
+  background-color: var(--edu-primary-soft);
+}
+
+.programa-chevron {
+  display: inline-flex;
+  transition: transform 0.2s ease;
+}
+
+.programa-card.is-open .programa-chevron {
+  transform: rotate(180deg);
+}
+
+.programa-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s ease;
+}
+
+.programa-card.is-open .programa-collapse {
+  grid-template-rows: 1fr;
+}
+
+.programa-collapse-inner {
+  overflow: hidden;
+}
+
+.programa-body {
+  border-top: 1px solid var(--bs-border-color);
+  padding: 0.95rem 1rem;
+  background-color: var(--edu-surface);
+}
+
+.programa-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.programa-meta-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--bs-secondary-color);
+}
+
+.programa-meta-value {
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.programa-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+/* --------------------------------------------------------------------------
+   KPIs del dashboard
+   -------------------------------------------------------------------------- */
+
+.kpi {
+  --kpi: var(--bs-primary);
+  height: 100%;
+}
+
+.kpi-success { --kpi: var(--bs-success); }
+.kpi-warning { --kpi: var(--bs-warning); }
+.kpi-danger { --kpi: var(--bs-danger); }
+.kpi-info { --kpi: var(--bs-info); }
+.kpi-moss { --kpi: var(--edu-moss); }
+
+.kpi .card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: var(--edu-radius-sm);
+  background-color: color-mix(in srgb, var(--kpi) 12%, transparent);
+  color: var(--kpi);
+}
+
+.kpi-icon svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.kpi-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+.kpi-value {
+  margin: 0.1rem 0;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.kpi-detail {
+  font-size: 0.79rem;
+  color: var(--bs-secondary-color);
+}
+
+/* --------------------------------------------------------------------------
+   Gráficas, rankings e insights
+   -------------------------------------------------------------------------- */
+
+.chart {
+  width: 100%;
+  min-height: 240px;
+}
+
+.rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 0.75rem;
+}
+
+.rank-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.84rem;
+}
+
+.rank-value {
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--bs-tertiary-bg);
+  overflow: hidden;
+}
+
+.rank-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--rank-color, var(--bs-primary));
+}
+
+.rank-primary { --rank-color: var(--bs-primary); }
+.rank-success { --rank-color: var(--bs-success); }
+.rank-info { --rank-color: var(--bs-info); }
+.rank-warning { --rank-color: var(--bs-warning); }
+
+.insight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.insight-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.42rem;
+  border-radius: 999px;
+  background-color: var(--bs-primary);
+}
+
+.insight-success { background-color: var(--bs-success); }
+.insight-warning { background-color: var(--bs-warning); }
+.insight-info { background-color: var(--bs-info); }
+.insight-danger { background-color: var(--bs-danger); }
+
+.activity-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.activity-item:first-child { padding-top: 0; }
+.activity-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Insignias y tabla
+   -------------------------------------------------------------------------- */
+
+.badge-soft-primary {
+  color: var(--bs-primary);
+  background-color: color-mix(in srgb, var(--bs-primary) 13%, transparent);
+}
+
+.badge-soft-success {
+  color: var(--bs-success);
+  background-color: color-mix(in srgb, var(--bs-success) 13%, transparent);
+}
+
+.badge-soft-danger {
+  color: var(--bs-danger);
+  background-color: color-mix(in srgb, var(--bs-danger) 13%, transparent);
+}
+
+.badge-soft-warning {
+  color: var(--bs-warning);
+  background-color: color-mix(in srgb, var(--bs-warning) 14%, transparent);
+}
+
+.badge-soft-secondary {
+  color: var(--bs-secondary-color);
+  background-color: var(--bs-tertiary-bg);
+}
+
+.nota {
+  min-width: 3.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fila-riesgo > td {
+  background-color: color-mix(in srgb, var(--bs-danger) 7%, transparent) !important;
+}
+
+.table thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+  background-color: var(--edu-surface-alt);
+  border-bottom-width: 1px;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  min-height: 34px;
+  padding: 0.38rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease,
+    transform 0.12s ease, box-shadow 0.16s ease;
+}
+
+.btn-action:hover {
+  transform: translateY(-1px);
+}
+
+.btn-action:active {
+  transform: translateY(0);
+}
+
+.btn-action svg {
+  width: 0.92rem;
+  height: 0.92rem;
+  flex: none;
+}
+
+.btn-action-edit {
+  color: var(--bs-primary);
+  background-color: var(--edu-primary-soft);
+  border-color: color-mix(in srgb, var(--bs-primary) 25%, transparent);
+}
+
+.btn-action-edit:hover {
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -4px rgba(var(--bs-primary-rgb), 0.55);
+}
+
+.btn-action-delete {
+  color: var(--bs-danger);
+  background-color: color-mix(in srgb, var(--bs-danger) 10%, transparent);
+  border-color: color-mix(in srgb, var(--bs-danger) 24%, transparent);
+}
+
+.btn-action-delete:hover {
+  background-color: var(--bs-danger);
+  border-color: var(--bs-danger);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -4px rgba(var(--bs-danger-rgb), 0.5);
+}
+
+.btn-action-toggle {
+  color: var(--bs-success);
+  background-color: color-mix(in srgb, var(--bs-success) 10%, transparent);
+  border-color: color-mix(in srgb, var(--bs-success) 24%, transparent);
+}
+
+.btn-action-toggle:hover {
+  background-color: var(--bs-success);
+  border-color: var(--bs-success);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -4px rgba(var(--bs-success-rgb), 0.5);
+}
+
+.btn-new-record {
+  border-radius: 999px;
+  padding: 0.52rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.88rem;
+  box-shadow: 0 4px 12px -6px rgba(var(--bs-primary-rgb), 0.7);
+}
+
+.empty-state {
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+}
+
+.empty-icon svg {
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--bs-primary);
+  margin-bottom: 0.5rem;
+}
+
+.empty-title {
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Formulario, modal y notificaciones
+   -------------------------------------------------------------------------- */
+
+.field-hint {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.74rem;
+  color: var(--bs-secondary-color);
+}
+
+.field-error {
+  min-height: 1rem;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--bs-danger);
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.campo-invalido,
+[aria-invalid="true"] {
+  border-color: var(--bs-danger) !important;
+  box-shadow: 0 0 0 0.2rem rgba(var(--bs-danger-rgb), 0.16) !important;
+}
+
+#modal-backdrop.show {
+  display: block;
+  opacity: 1;
+  background-color: rgba(18, 23, 20, 0.55);
+}
+
+#modal-backdrop .edu-modal {
+  background-color: var(--edu-surface);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 42px -18px rgba(18, 23, 20, 0.4);
+}
+
+.edu-modal-header {
+  background-color: var(--edu-surface-alt);
+  border-bottom: 1px solid var(--bs-border-color);
+  padding: 1rem 1.25rem;
+}
+
+.edu-modal-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  background-color: var(--edu-primary-soft);
+  color: var(--bs-primary);
+}
+
+.edu-modal-subtitle {
+  font-size: 0.78rem;
+  color: var(--bs-secondary-color);
+}
+
+.edu-modal-body {
+  padding: 1.2rem 1.25rem;
+}
+
+.form-section-title {
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bs-primary);
+  padding-bottom: 0.35rem;
+  margin-top: 0.25rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+.edu-label {
+  font-size: 0.83rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+  color: var(--bs-body-color);
+}
+
+.edu-input {
+  border-radius: 9px;
+  padding: 0.56rem 0.82rem;
+  background-color: var(--edu-surface-alt);
+  border-color: var(--bs-border-color);
+  font-size: 0.9rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.edu-input:focus {
+  background-color: var(--edu-surface);
+}
+
+.edu-modal-footer {
+  background-color: var(--edu-surface-alt);
+  border-top: 1px solid var(--bs-border-color);
+  padding: 0.95rem 1.25rem;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.edu-modal-footer > * {
+  margin: 0;
+}
+
+.btn-modal-cancel,
+.btn-modal-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  padding: 0.55rem 1.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.25;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease,
+    box-shadow 0.16s ease;
+}
+
+.btn-modal-cancel {
+  color: var(--bs-body-color);
+  background-color: var(--edu-surface);
+  border: 1px solid var(--bs-border-color);
+}
+
+.btn-modal-cancel:hover {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-body-color);
+  border-color: var(--bs-secondary-color);
+}
+
+.btn-modal-save {
+  box-shadow: 0 6px 14px -6px rgba(var(--bs-primary-rgb), 0.75);
+}
+
+.btn-modal-save:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgba(var(--bs-primary-rgb), 0.85);
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.toast-box {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1090;
+  width: min(26rem, calc(100vw - 2.5rem));
+}
+
+.toast-box .alert {
+  margin: 0;
+  border-radius: var(--edu-radius-sm);
+  box-shadow: var(--edu-shadow);
+}
+
+.toast-hint {
+  margin-left: auto;
+  padding-left: 0.6rem;
+  border-left: 1px solid currentColor;
+  font-size: 0.68rem;
+  font-weight: 600;
+  opacity: 0.7;
+  white-space: nowrap;
+}
