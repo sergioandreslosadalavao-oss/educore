@@ -101,6 +101,7 @@ export const ENTIDADES = {
     columnas: [
       { label: "Documento", valor: (a) => a.documento },
       { label: "Nombre completo", valor: (a) => nombreCompleto(a) },
+      { label: "Correo", valor: (a) => a.correo || "—" },
       { label: "Ciudad", valor: (a) => a.ciudad || "—" },
       { label: "Estado", valor: (a) => a.estado, tipo: "estado" },
     ],
@@ -261,8 +262,8 @@ export const ENTIDADES = {
   },
 
   cursos: {
-    titulo: "Cursos",
-    singular: "curso",
+    titulo: "Cursos / Fichas",
+    singular: "curso o ficha",
     columnas: [
       { label: "Curso", valor: (c) => c.nombre },
       { label: "Intensidad horaria", valor: (c) => `${c.horas ?? "—"} horas` },

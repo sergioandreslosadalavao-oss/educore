@@ -39,7 +39,9 @@ const TRAZOS = {
   "binary-tree": `<path d="M6 20a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" /> <path d="M16 4a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" /> <path d="M16 20a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" /> <path d="M11 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" /> <path d="M21 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" /> <path d="M5.058 18.306l2.88 -4.606" /> <path d="M10.061 10.303l2.877 -4.604" /> <path d="M10.065 13.705l2.876 4.6" /> <path d="M15.063 5.7l2.881 4.61" />`,
   "bolt": `<path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" />`,
   "info-circle": `<path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 9h.01" /> <path d="M11 12h1v4h1" />`,
-  "trending-up": `<path d="M3 17l6 -6l4 4l8 -8" /> <path d="M14 7l7 0l0 7" />`
+  "trending-up": `<path d="M3 17l6 -6l4 4l8 -8" /> <path d="M14 7l7 0l0 7" />`,
+  "leaf": `<path d="M5 21c.5 -4.5 2.5 -8 7 -10" /> <path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z" />`,
+  "chevron-down": `<path d="M6 9l6 6l6 -6" />`
 };
 
 export function icono(nombre, clase = "icon") {

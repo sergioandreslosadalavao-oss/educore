@@ -6,17 +6,17 @@
  */
 
 import { escapeHtml } from "./ui.js";
-import { ENTIDADES } from "./entidades.js";
+import { ENTIDADES } from "../config/entidades.js";
 import { icono } from "./iconos.js";
-import { calcularEstadisticas } from "./estadisticas.js";
+import { calcularEstadisticas } from "../domain/estadisticas.js";
 
 const PALETA = {
-  primary: "#206bc4",
-  success: "#2fb344",
-  warning: "#f59f00",
-  danger: "#d63939",
-  info: "#4299e1",
-  purple: "#6f42c1",
+  primary: "#2d5a3f",
+  success: "#2e7d32",
+  warning: "#b45309",
+  danger: "#b83a34",
+  info: "#2b6e6c",
+  moss: "#5c7a3b",
 };
 
 const ACCIONES = {
@@ -40,7 +40,7 @@ const horaActual = () =>
   new Date().toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
 
 function kpi({ etiqueta, valor, detalle, iconoNombre, tono }) {
-  return `<div class="col-sm-6 col-xl-3">
+  return `<div class="col-12 col-sm-6 col-xl-3">
     <div class="card kpi kpi-${tono}">
       <div class="card-body">
         <span class="kpi-icon">${icono(iconoNombre)}</span>
@@ -164,8 +164,8 @@ function opcionesBase() {
   const oscuro = document.documentElement.getAttribute("data-bs-theme") === "dark";
   return {
     oscuro,
-    foreColor: oscuro ? "#a9b1bd" : "#667382",
-    gridColor: oscuro ? "#2b313a" : "#e8ebef",
+    foreColor: oscuro ? "#9aa89f" : "#5c6961",
+    gridColor: oscuro ? "#2b362f" : "#d8ded3",
     fontFamily: "InterVariable, system-ui, sans-serif",
   };
 }
@@ -293,19 +293,19 @@ export function renderDashboard(state, actividad = []) {
   const totalCalificaciones = d.notas.total;
 
   contenedor.innerHTML = `
-    <div class="page-header">
-      <div class="row align-items-center">
-        <div class="col">
+    <div class="page-header mb-3">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
           <div class="page-pretitle">Resumen académico</div>
-          <h2 class="page-title">Dashboard</h2>
+          <h1 class="page-title h3 mb-0">Dashboard</h1>
         </div>
-        <div class="col-auto ms-auto d-print-none">
+        <div class="d-print-none">
           <span class="text-secondary small">Actualizado ${escapeHtml(horaActual())}</span>
         </div>
       </div>
     </div>
 
-    <div class="row row-cards g-3">
+    <div class="row g-3">
       ${kpi({
         etiqueta: "Aprendices",
         valor: d.totales.aprendices,
@@ -336,11 +336,11 @@ export function renderDashboard(state, actividad = []) {
         valor: d.totales.matriculas,
         detalle: `${d.totales.cursos} cursos disponibles`,
         iconoNombre: "clipboard-list",
-        tono: "purple",
+        tono: "moss",
       })}
     </div>
 
-    <div class="row row-cards g-3 mt-1">
+    <div class="row g-3 mt-1">
       ${tarjeta(
         "Análisis automático",
         insightsHtml(d.insights),
@@ -349,7 +349,7 @@ export function renderDashboard(state, actividad = []) {
       )}
     </div>
 
-    <div class="row row-cards g-3 mt-1">
+    <div class="row g-3 mt-1">
       ${tarjeta(
         "Matrículas por mes",
         '<div id="chart-matriculas" class="chart"></div>',
@@ -359,7 +359,7 @@ export function renderDashboard(state, actividad = []) {
       ${tarjeta("Distribución de notas", '<div id="chart-notas" class="chart"></div>', "col-lg-4")}
     </div>
 
-    <div class="row row-cards g-3 mt-1">
+    <div class="row g-3 mt-1">
       ${tarjeta(
         "Promedio por curso",
         '<div id="chart-promedio" class="chart"></div>',
@@ -369,7 +369,7 @@ export function renderDashboard(state, actividad = []) {
       ${tarjeta("Matrículas por curso", rankingHtml(d.porCurso, "rank-primary"), "col-lg-5")}
     </div>
 
-    <div class="row row-cards g-3 mt-1">
+    <div class="row g-3 mt-1">
       ${tarjeta("Aprendices por ciudad", rankingHtml(d.porCiudad, "rank-info"), "col-md-6 col-xl-4")}
       ${tarjeta(
         "Cursos por instructor",
@@ -379,7 +379,7 @@ export function renderDashboard(state, actividad = []) {
       ${tarjeta("Actividad reciente", actividadHtml(d.actividad), "col-xl-4")}
     </div>
 
-    <div class="row row-cards g-3 mt-1">
+    <div class="row g-3 mt-1">
       ${tarjeta("Historial cuantitativo por mes", tablaMesesHtml(d.serieMeses))}
     </div>
   `;
