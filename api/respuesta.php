@@ -1,7 +1,7 @@
 <?php
-// ============================================================
+
 // RESPONSABILIDAD: enviar respuestas JSON al cliente
-// ============================================================
+
 
 /**
  * Envía una respuesta JSON con el código HTTP indicado.
