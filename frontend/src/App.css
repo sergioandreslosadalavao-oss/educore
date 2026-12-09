@@ -1,0 +1,138 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #121212;
+  color: #f4f4f5;
+  line-height: 1.5;
+}
+
+.contenedor {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 36px 20px;
+}
+
+header {
+  background: linear-gradient(135deg, #7A0C18 0%, #2a0408 100%);
+  padding: 24px 28px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+header h1 {
+  color: #ffffff;
+  margin: 0;
+  font-size: 1.85rem;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  margin-top: 6px;
+  margin-bottom: 0;
+  color: #e4e4e7;
+  font-size: 0.95rem;
+}
+
+.estado {
+  background: rgba(122, 12, 24, 0.22);
+  border: 1px solid #7A0C18;
+  color: #f4f4f5;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  font-size: 0.9rem;
+}
+
+.error {
+  background: rgba(185, 28, 28, 0.2);
+  border: 1px solid #ef4444;
+  color: #fca5a5;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #1c1c1e;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #2e2e32;
+  margin-bottom: 24px;
+}
+
+input {
+  flex: 1;
+  min-width: 150px;
+  padding: 11px 14px;
+  background: #262629;
+  border: 1px solid #3a3a40;
+  color: #f4f4f5;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+}
+
+input:focus {
+  outline: none;
+  border-color: #9e1120;
+}
+
+button {
+  background: #7A0C18;
+  color: #ffffff;
+  border: 0;
+  padding: 11px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+button:hover {
+  background: #9e1120;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+.lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1c1c1e;
+  border: 1px solid #2e2e32;
+  padding: 14px 18px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  transition: transform 0.15s, border-color 0.2s;
+}
+
+.lista li:hover {
+  border-color: #7A0C18;
+  transform: translateY(-1px);
+}
+
+code {
+  background: #262629;
+  color: #fda4af;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 0.88rem;
+}
