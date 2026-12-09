@@ -5,7 +5,15 @@
  * No conoce el DOM, ni el estado de la interfaz, ni los eventos del usuario.
  */
 
-export const API_BASE_URL = "http://localhost:3000";
+// Usa el mismo origen cuando json-server sirve los estáticos (local o vía túnel),
+// y mantiene localhost:3000 cuando el cliente corre por separado (p. ej. puerto 5500 u 8000).
+const esClienteSeparado =
+  window.location.protocol === "file:" ||
+  ["5500", "8000"].includes(window.location.port);
+
+export const API_BASE_URL = esClienteSeparado
+  ? "http://localhost:3000"
+  : window.location.origin;
 
 /** Colecciones expuestas por db.json. */
 export const RECURSOS = [

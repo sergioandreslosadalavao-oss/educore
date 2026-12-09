@@ -146,7 +146,7 @@ evento del usuario → src/main.js (controlador) → src/services/api.js (fetch)
 | --- | --- | --- |
 | `programas` | `nombre`, `codigo`, `nivel`, `duracion`, `estado` | `/programas` |
 | `aprendices` | `documento`, `nombres`, `apellidos`, `correo`, `telefono`, `fechaNacimiento`, `ciudad`, `estado` | `/aprendices` |
-| `instructores` | `documento`, `nombres`, `apellidos`, `correo`, `especialidad`, `estado` | `/instructores` |
+| `instructores` | `documento`, `nombres`, `apellidos`, `fechaNacimiento`, `correo`, `especialidad`, `estado` | `/instructores` |
 | `cursos` | `nombre`, `descripcion`, `horas`, `instructorId`, `estado` | `/cursos` |
 | `matriculas` | `aprendizId`, `cursoId`, `fechaMatricula`, `estado` | `/matriculas` |
 | `calificaciones` | `matriculaId`, `nota`, `observacion`, `fecha` | `/calificaciones` |
@@ -199,14 +199,129 @@ valores visibles. Alta y edición usan el mismo formulario modal; la eliminació
 ### Reglas por entidad
 
 - **Programas**: nombre, código, nivel y duración en meses.
-- **Aprendices**: documento único (validación previa antes del `POST`), activar/inactivar por fila
-  con `PATCH`, y eliminación con confirmación.
+- **Aprendices**: documento único (validación previa antes del `POST`), edad mínima de 14 años
+  conforme al Acuerdo SENA 009 de 2024, art. 10.2; activar/inactivar por fila con `PATCH`, y eliminación con confirmación.
 - **Instructores**: datos de contacto y especialidad.
 - **Cursos**: intensidad horaria e instructor asignado mediante lista desplegable.
 - **Matrículas**: aprendiz y curso se eligen de listas alimentadas desde `/aprendices` y `/cursos`;
   se evita duplicar la misma pareja aprendiz–curso.
 - **Calificaciones**: nota entre 0.0 y 5.0, observación y fecha. Toda nota **inferior a 3.0** se
   resalta en rojo, tanto la celda como la fila.
+
+### Fundamento normativo y alcance de los campos
+
+EduCore es un prototipo académico, no un sistema oficial del SENA ni una declaración de
+cumplimiento normativo. La Ley 119 de 1994 fija la misión y los objetivos institucionales del SENA
+([arts. 2 y 3][ley-119]). El Reglamento vigente consultado es el Acuerdo 009 de 2024, que adoptó el
+Reglamento del Aprendiz y derogó el Acuerdo 007 de 2012 ([arts. 1–3][reglamento-aprendiz]). El
+Acuerdo 002 de 2026 modifica el artículo 48 sobre equipos que valoran medidas y sanciones; no cambia
+la edad mínima de ingreso del artículo 10 ([Acuerdo 002 de 2026][modificacion-reglamento]). Ninguna
+de esas referencias convierte automáticamente todos los campos, límites de caracteres, escalas o
+códigos de este prototipo en requisitos legales.
+
+La Ley 1581 de 2012 sí es transversal cuando se registran personas: exige finalidad, libertad,
+veracidad, transparencia, acceso restringido, seguridad y confidencialidad ([art. 4][ley-1581]);
+además establece protección reforzada para los datos de niños, niñas y adolescentes (art. 7) y
+regula la autorización y sus excepciones (arts. 9–10). Por tanto, tener un campo en el prototipo no
+demuestra que sea necesario ni autoriza a recopilarlo en una operación real.
+
+| Entidad y campos de `db.json` | Justificación de modelado | Sustentación y límite |
+| --- | --- | --- |
+| `programas`: `nombre`, `codigo`, `nivel`, `duracion`, `estado` | Describen y distinguen una oferta formativa; el estado permite representar si el prototipo la ofrece. | La existencia de una oferta se contrasta con el catálogo del SENA ([oferta oficial][oferta-sena]) y con la misión de formación del SENA ([Ley 119, arts. 2–3][ley-119]). `codigo` único, el formato alfanumérico, `duracion` en meses, el rango de 1–120 y `estado` booleano son decisiones técnicas: no se presentan como mandatos del Reglamento. La oferta consultada presenta cursos con duraciones en horas; no se debe comparar una duración en meses con otra en horas sin modelar unidad, modalidad y etapa. |
+| `aprendices`: `documento`, `nombres`, `apellidos`, `fechaNacimiento`, `correo`, `telefono`, `ciudad`, `estado` | Permiten identificar al aprendiz, asociarlo con su formación y mantener datos de contacto y estado. | La edad mínima de ingreso de 14 años sí está expresamente dispuesta para programas de formación profesional integral por el Acuerdo 009 de 2024, art. 10.2 [reglamento-aprendiz]. El art. 10 también exige consentimiento informado de padre/madre/acudiente/apoderado y asentimiento del aprendiz para menores; el art. 12.3 dispone autorización del representante para tratamiento de datos del aspirante menor. Los arts. 8.4 y 11 fundamentan mantener datos básicos y de contacto veraces, actualizados y ligados a una identificación válida; no justifican recopilar todo dato posible. Aplican además finalidad y minimización de la Ley 1581, art. 4 [ley-1581]. |
+| `instructores`: `documento`, `nombres`, `apellidos`, `fechaNacimiento`, `correo`, `especialidad`, `estado` | Identifican al instructor que el prototipo asigna a un curso. | El Reglamento define a los instructores como parte de la comunidad educativa (art. 1.2), pero no regula aquí su expediente laboral. Rigen los principios de datos personales (Ley 1581, art. 4 [ley-1581]). La edad mínima de 18 años es una regla local del prototipo, no un requisito general de vinculación del SENA. Revisar si hace falta conservar `fechaNacimiento`; para asignar cursos suele bastar una referencia interna y la especialidad. |
+| `cursos`: `nombre`, `descripcion`, `horas`, `instructorId`, `estado` | Describen un contenido formativo y relacionan al responsable asignado. | El catálogo oficial sirve para validar nombre, nivel, modalidad y duración reales [oferta-sena]. El art. 1.5 del Reglamento define el **grupo** como aprendices del mismo centro, programa y jornada, con fechas de inicio/fin e identificador en el sistema; los registros actuales no contienen ese grupo. Los rangos 1–2000, el nombre libre, la relación con instructor y los estados son reglas del prototipo, no topes normativos. |
+| `matriculas`: `aprendizId`, `cursoId`, `fechaMatricula`, `estado` | Registran la relación aprendiz–oferta y permiten seguir su estado en la aplicación. | El Acuerdo 009, art. 15, trata la matrícula como formalización necesaria antes de asistir al programa; sus arts. 17–18 describen novedades académicas, entre ellas retiro voluntario, aplazamiento, reintegro y traslado [reglamento-aprendiz]. La pareja única y los estados actuales son simplificaciones técnicas, no sustituyen esos trámites ni prueban matrícula oficial. El modelo debería relacionar al aprendiz con un programa/grupo real, no solo con un curso temático. |
+| `calificaciones`: `matriculaId`, `nota`, `observacion`, `fecha` | Guardan un resultado y una explicación asociada a una matrícula. | El Reglamento define evaluación cualitativa frente a resultados de aprendizaje y criterios (art. 32), evidencias de conocimiento/desempeño/producto (art. 33) y juicios **APROBADO / NO APROBADO** (art. 36) [reglamento-aprendiz]. Por tanto, `0–5`, un decimal y aprobación desde `3.0` son convenciones didácticas, no escala oficial. Para alinearlo, cada resultado debe asociarse al resultado de aprendizaje, criterio, evidencia, juicio evaluativo y responsable. |
+
+El registro en el sistema SENA es único, personal e intransferible, usa los datos de identificación del
+documento vigente y exige mantener datos básicos y de contacto actualizados (Acuerdo 009 de 2024,
+arts. 8.4 y 11). La fecha de nacimiento en este prototipo permite validar el mínimo de ingreso; no
+debe convertirse por defecto en dato público ni en sustituto de verificación documental.
+
+#### Lectura de los registros iniciales de `db.json`
+
+Los siguientes son registros semilla de demostración, no constancias de registros oficiales del SENA.
+La justificación explica su función en el prototipo; no afirma que las personas, programas u ofertas
+coincidan con registros reales.
+
+| Registros semilla | Lectura y validaciones observables |
+| --- | --- |
+| Programa `id=1` | Ejemplo de oferta activa ADSO, duración almacenada como 24 meses. Permite probar código único y presentación de nivel/duración; validar el nombre, código y unidad/duración con la [oferta oficial][oferta-sena] antes de considerarlo oferta real. El campo no queda exigido en esa forma por la Ley 119 ni por el Reglamento. |
+| Programa `id=2` | Ejemplo de oferta activa DSI, duración 15 meses. Aporta un segundo registro para probar unicidad y listados; el nombre y la duración no se acreditan como oferta oficial y deben contrastarse con el catálogo [SENA][oferta-sena]. |
+| Aprendiz `id=1` | Perfil de demostración activo; su fecha de nacimiento cumple el mínimo de ingreso del Acuerdo 009, art. 10.2. Sirve para probar el vínculo con dos cursos/matrículas. El registro único y la correspondencia con identificación vigente se apoyan en el art. 11; no publicar su documento/teléfono como si fueran datos ficticios sin verificarlos ([Ley 1581][ley-1581]). |
+| Aprendiz `id=2` | Segundo perfil activo y mayor de 14 años; su matrícula separada sirve para probar que un mismo curso puede asociarse con más de un aprendiz. Se aplican las mismas cautelas de identificación y privacidad (Acuerdo 009, arts. 10–12; [Ley 1581][ley-1581]). |
+| Aprendiz `id=3` | Perfil inactivo y mayor de 14 años; combinado con una matrícula retirada permite mostrar historial sin borrar al aprendiz. Es un estado propio del prototipo, no una novedad reglamentaria por sí solo (Acuerdo 009, arts. 17–18). |
+| Instructor `id=1` | Perfil activo asignado a los cursos 1 y 3 por su especialidad. Comprueba asignación 1:N; no acredita contrato ni cargo SENA. La edad de 18 es regla local; evaluar si hace falta conservar fecha de nacimiento y reemplazar datos identificables antes de divulgar ([Ley 1581][ley-1581]). |
+| Instructor `id=2` | Segundo perfil activo, asignado al curso 2. Comprueba una asignación distinta; la especialidad y el estado son datos de demostración, no prueba de vinculación institucional. Aplican las mismas cautelas de finalidad y minimización ([Ley 1581][ley-1581]). |
+| Curso `id=1` | “Fundamentos de Java”, 60 horas, referencia al instructor 1 existente. Prueba relación e intensidad horaria; no es una ficha/grupo SENA ni consta enlazado al programa 1 o 2. |
+| Curso `id=2` | “Bases de Datos SQL”, 48 horas, referencia al instructor 2 existente. Prueba otra duración/asignación; su denominación y horas son ilustrativas y no se deben presentar como oferta oficial sin contrastar el catálogo [SENA][oferta-sena]. |
+| Curso `id=3` | “Desarrollo Web con React”, 60 horas, referencia al instructor 1 existente. Se usa para probar el estado retirado de la matrícula 4; tampoco tiene relación con una entidad `programa` en el JSON. |
+| Matrícula `id=1` | Relaciona aprendiz 1 con curso 1, fecha 2026-11-01, estado `Matriculado`; ambas claves foráneas existen. Es una relación interna demostrativa, no evidencia de matrícula SENA formalizada (Acuerdo 009, art. 15). |
+| Matrícula `id=2` | Relaciona aprendiz 1 con curso 2, fecha 2026-11-02, estado `Matriculado`. Prueba que se permiten varias matrículas del mismo aprendiz; el JSON no modela inscripción/selección ni verifica restricciones de una convocatoria. |
+| Matrícula `id=3` | Relaciona aprendiz 2 con curso 1, fecha 2026-11-03, estado `Matriculado`. Reutiliza un curso con otro aprendiz, manteniendo referencias válidas. |
+| Matrícula `id=4` | Relaciona aprendiz 3 con curso 3, fecha 2026-11-04, estado `Retirado`. Conserva un ejemplo de novedad histórica; el estado no contiene la solicitud, decisión, fecha efectiva o soporte que exige un trámite real (Acuerdo 009, arts. 17–18). |
+| Calificación `id=1` | Apunta a matrícula 1, fecha posterior a la matrícula y nota 4.5. Válida en la escala técnica `0–5`, pero no representa por sí misma juicio SENA. |
+| Calificación `id=2` | Apunta a matrícula 2, fecha posterior a la matrícula y nota 3.8. Prueba otra asociación; no incluye resultado de aprendizaje, evidencia ni criterio evaluado (Acuerdo 009, arts. 32–36). |
+| Calificación `id=3` | Apunta a matrícula 3, fecha posterior a la matrícula y nota 2.5; activa la alerta local por debajo de 3.0. No equivale al juicio reglamentario **NO APROBADO** sin evaluar resultados, criterios y evidencias (Acuerdo 009, arts. 32–36). |
+
+En las tres calificaciones las matrículas referenciadas existen; no hay una calificación para la
+matrícula retirada `id=4`. Las fechas de matrícula y evaluación están en formato ISO y las fechas de
+evaluación son posteriores a las matrículas asociadas.
+
+#### Hallazgos técnicos que condicionan la fidelidad al SENA
+
+1. **Cursos frente a fichas:** los cursos actuales son asignaturas temáticas y tienen nombre, descripción,
+   horas e instructor. Una ficha/grupo de formación requiere representar una oferta concreta y su
+   ejecución; conviene separar catálogo de programa, grupo/ficha, instructor, ambiente/cupo, fechas y
+   matrículas, validándolo con los datos públicos de la [oferta oficial][oferta-sena].
+2. **Evaluación:** el Acuerdo 009 de 2024, arts. 32–36, establece evaluación cualitativa basada en
+   criterios, resultados de aprendizaje y evidencias; sus juicios son APROBADO y NO APROBADO. El art.
+   36 solo menciona una valoración cuantitativa para equivalencias de movilidad educativa. Una nota
+   global de `0–5` no tiene esa estructura. Mantener el umbral `3.0` como regla del dashboard es
+   válido para la demostración, pero no debe presentarse como reglamento o escala SENA.
+3. **Integridad:** los identificadores aparecen como texto en unas colecciones y números en otras;
+   las relaciones funcionan hoy porque parte del código compara sus representaciones como texto.
+   Estandarizar tipos y reforzar referencias en el servidor antes de convertir esto en sistema de
+   registro.
+4. **Estados:** `programas` e `instructores` usan booleanos, mientras aprendices y cursos usan
+   etiquetas de texto. Definir vocabularios explícitos por entidad y transiciones permitidas reduce
+   estados ambiguos; no asumir que “inactivo”, “cerrado” y “retirado” significan lo mismo.
+5. **Menores y datos personales:** el Acuerdo 009 de 2024, art. 10, requiere consentimiento informado
+   del representante y asentimiento del aprendiz menor para iniciar y desarrollar formación; el art.
+   12.3 exige además la autorización del representante para tratar sus datos personales. El formulario
+   actual no captura ni verifica esos documentos. `db.json` se sirve desde una API de demostración sin
+   autenticación ni control de acceso del lado del servidor (ver [alcance](#9-alcance)): no usarla para
+   menores reales ni para información real de aprendices/instructores hasta implementar controles y el
+   flujo documental correspondiente ([Ley 1581, arts. 4 y 7][ley-1581]).
+6. **Borrado e integridad referencial:** la interfaz permite eliminar entidades aunque existan cursos,
+   matrículas o calificaciones relacionadas, y la API de demostración no impone claves foráneas. Una
+   aplicación real debe bloquear eliminaciones con dependencias o registrar novedades conservando la
+   historia académica; el Reglamento prevé trámites y estados formales para esas novedades (arts.
+   15–18 [reglamento-aprendiz]).
+
+La edad mínima de ingreso de 14 años sí tiene sustento institucional expreso en el Acuerdo 009 de
+2024, art. 10.2. Su parágrafo permite que una regulación especial aplicable a ciertos oficios u
+ocupaciones exija requisitos superiores; por eso también deben validarse las condiciones de la
+convocatoria/oferta concreta. La edad para estudiar no debe confundirse con la edad mínima para
+trabajar, materia distinta regulada, entre otras normas, por la Ley 1098 de 2006, art. 35
+([texto legal][ley-1098]).
+
+**Fuentes primarias**
+
+- [Ley 119 de 1994, arts. 2–3][ley-119] — misión y objetivos del SENA.
+- [Reglamento del Aprendiz SENA, Acuerdo 009 de 2024][reglamento-aprendiz] — arts. 1.2 y 1.5; 8.4; 10; 11–12; 15; 17–18; 32–36.
+- [Acuerdo 002 de 2026][modificacion-reglamento] — modifica el art. 48 del Acuerdo 009 de 2024.
+- [Ley 1581 de 2012, arts. 4, 7 y 9–10][ley-1581] — principios, protección de menores y autorización/excepciones en tratamiento de datos.
+- [Ley 1098 de 2006, art. 35][ley-1098] — edad mínima para trabajar; su ámbito no equivale a admisión académica.
+- [Oferta educativa del SENA][oferta-sena] — requisitos y duraciones de cada oferta publicada.
+
+[ley-119]: https://normograma.sena.edu.co/compilacion/docs/ley_0119_1994.htm
+[reglamento-aprendiz]: https://normograma.sena.edu.co/compilacion/docs/acuerdo_sena_0009_2024.htm
+[modificacion-reglamento]: https://normograma.sena.edu.co/compilacion/docs/acuerdo_sena_0002_2026.htm
+[ley-1581]: https://normograma.sena.edu.co/compilacion/docs/ley_1581_2012.htm
+[ley-1098]: https://normograma.sena.edu.co/compilacion/docs/ley_1098_2006.htm
+[oferta-sena]: https://betowa.sena.edu.co/oferta
 
 ### Validación y control de datos
 
@@ -220,7 +335,7 @@ El formulario controla la entrada **en tiempo real** y valida **antes de cualqui
 | Código de programa | 2 a 10 caracteres alfanuméricos o guiones; conversión automática a mayúsculas y único |
 | Correo | Formato `usuario@dominio.com`, hasta 120 caracteres, guardado en minúsculas y único |
 | Teléfono | Opcional; 7 a 10 dígitos (`soloDigitos`, `maxlength="10"`) |
-| Fecha de nacimiento | Restringida en selector (`min`/`max`) y validación entre `01/01/1950` y hoy menos 14 años |
+| Fecha de nacimiento | Aprendiz: mínimo 14 años según Acuerdo 009 de 2024, art. 10.2; instructor: mínimo 18 por regla local. El selector aplica la fecha máxima calculada y no fija una edad máxima. |
 | Duración de programa y horas de curso | Entero positivo (`1–120` meses / `1–2000` horas); bloquea `e`, `+`, `-` y decimales al escribir |
 | Nota | Entre `0.0` y `5.0`, máximo 1 decimal |
 | Fechas de matrícula y calificación | Entre `01/01/2000` y hoy (zona horaria local) |
