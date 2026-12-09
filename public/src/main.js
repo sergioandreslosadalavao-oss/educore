@@ -56,11 +56,42 @@ async function cargarTodo() {
   }
 }
 
+function normalizarTexto(valor) {
+  return String(valor ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function valorColumnaTexto(columna, fila) {
+  const valor = columna.valor(fila, state);
+  if (columna.tipo === "estado") {
+    return typeof valor === "boolean" ? (valor ? "Activo" : "Inactivo") : valor;
+  }
+  if (columna.tipo === "fecha") {
+    return `${ui.formatDate(valor)} ${valor ?? ""}`;
+  }
+  if (columna.tipo === "nota") {
+    const nota = Number(valor);
+    return Number.isFinite(nota) ? `${nota.toFixed(1)} ${valor}` : valor;
+  }
+  return valor;
+}
+
+function textoBuscable(entidad, fila) {
+  const def = ENTIDADES[entidad];
+  const valoresColumnas = (def?.columnas ?? []).map((col) => valorColumnaTexto(col, fila));
+  const valoresCrudos = Object.entries(fila)
+    .filter(([clave]) => clave !== "id" && !clave.endsWith("Id"))
+    .map(([, valor]) => valor);
+  return normalizarTexto([...valoresColumnas, ...valoresCrudos].join(" "));
+}
+
 function filasVisibles() {
   const filas = state[vistaActual] ?? [];
   if (!termino) return filas;
-  const t = termino.toLowerCase();
-  return filas.filter((fila) => JSON.stringify(fila).toLowerCase().includes(t));
+  const t = normalizarTexto(termino);
+  return filas.filter((fila) => textoBuscable(vistaActual, fila).includes(t));
 }
 
 function render() {

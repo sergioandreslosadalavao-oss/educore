@@ -4,6 +4,7 @@
  */
 
 import { ENTIDADES, nombreCompleto } from "../config/entidades.js";
+import { fechaMaxima, fechaMinima } from "../domain/validacion.js";
 import { icono } from "./iconos.js";
 
 const STATUS_TEXT = {
@@ -319,6 +320,11 @@ function atributosEntrada(campo) {
     if (campo.max !== undefined) attrs.push(`max="${campo.max}"`);
     if (campo.step) attrs.push(`step="${campo.step}"`);
     attrs.push(`inputmode="${campo.inputmode ?? "decimal"}"`);
+  } else if (campo.type === "date") {
+    const min = fechaMinima(campo);
+    const max = fechaMaxima(campo);
+    if (min) attrs.push(`min="${min}"`);
+    if (max) attrs.push(`max="${max}"`);
   } else if (campo.inputmode) {
     attrs.push(`inputmode="${campo.inputmode}"`);
   }
