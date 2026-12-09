@@ -5,7 +5,7 @@
  * preparar el objeto que se envía a la API. No toca el DOM ni hace peticiones.
  */
 
-import { ENTIDADES } from "./entidades.js";
+import { ENTIDADES } from "../config/entidades.js";
 
 const PATRON_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

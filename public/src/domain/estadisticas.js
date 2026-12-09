@@ -5,7 +5,7 @@
  * No tocan el DOM ni hacen peticiones.
  */
 
-import { nombreCurso, nombreInstructor } from "./entidades.js";
+import { nombreCurso, nombreInstructor } from "../config/entidades.js";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 

@@ -1,27 +1,21 @@
 # EduCore · Gestión Académica
 
-Cliente web construido con **HTML, CSS (Tabler UI + hoja de estilos propia) y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa herramientas de compilación: `db.json` es la base de datos, las librerías de estilos, gráficas y fuentes quedan vendorizadas en `public/vendor/` y la aplicación completa gira alrededor de sus seis colecciones.
+Cliente web construido con **HTML, CSS modular (Bootstrap 5.3 + sistema de diseño propio en tonos naturales) y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa herramientas de compilación: `db.json` es la base de datos, las librerías de estilos, gráficas y fuentes quedan vendorizadas en `public/assets/vendor/` y la aplicación completa gira alrededor de sus seis colecciones.
 
 ---
 
-## Versión actual: 3.0 — interfaz visual y dashboard analítico
+## Versión actual: 3.1 — Bootstrap 5.3, navbar desplegable y tarjetas de programas
 
-La 2.0 reorganizó el cliente alrededor del modelo de datos y agregó validación. La 3.0
-trabaja la presentación y la lectura cuantitativa de la información:
+La 2.0 reorganizó el cliente alrededor del modelo de datos y agregó validación. La 3.0 incorporó el dashboard analítico. La **3.1** cambia la librería de estilos y mejora la navegación y lectura en cualquier pantalla:
 
-- **Tabler UI 1.8.1** como sistema de diseño (Bootstrap 5, componentes de dashboard,
-  tablas, formularios, modales y tema claro/oscuro), servido localmente desde
-  `public/vendor/`. No hay CDN, no hay `npm build` y la interfaz funciona sin conexión.
-- **ApexCharts 4** para las gráficas y **tipografía Inter** variable, también locales.
-- **Iconos de Tabler como SVG inline** (`iconos.js`): sin webfonts ni peticiones extra.
-- **Dashboard como vista inicial**: indicadores, análisis automático, distribución de notas,
-  matrículas por curso y por mes, promedios y actividad reciente.
-- **`estadisticas.js`** concentra los cálculos como funciones puras; **`dashboard.js`** solo
-  escribe el HTML. La separación vista / presentación / servicio se mantiene.
-- **Historial de actividad local** (`historial.js`): registra en `localStorage` las altas,
-  ediciones, eliminaciones y cambios de estado hechos desde el navegador.
-- **Validación de datos antes de enviar**: tipo, longitud, rango y fechas coherentes se
-  comprueban en el cliente; el campo inválido se marca y el formulario explica el motivo.
+- **Bootstrap 5.3 + paleta natural orgánica**: reemplaza Tabler UI por **Bootstrap 5.3** (`bootstrap.min.css` + `bootstrap.bundle.min.js`) con tonos sobrios de bosque, hoja, piedra y lino en modo claro y oscuro (`public/styles/tokens.css`).
+- **Navbar desplegable**: barra superior adaptable con menú hamburguesa en celulares/tablets y menús desplegables (*Formación* y *Registro y Control*).
+- **Tarjetas desplegables en Programas**: cada programa se presenta como una tarjeta interactiva que se despliega para mostrar código, nivel, duración, estado y acciones de edición o eliminación.
+- **Adaptación a celulares y tablets**: tablas convertidas automáticamente en tarjetas apiladas en móvil (`table-mobile-cards`), buscador adaptable y modales desplazables.
+- **Arquitectura modular**: estilos separados en `public/styles/` (`tokens.css`, `base.css`, `layout.css`, `components.css`, `responsive.css`, `main.css`) y lógica JS por capas en `public/src/` (`config/`, `services/`, `domain/`, `ui/`, `main.js`).
+- **Todo local y sin compilación**: Bootstrap 5.3, ApexCharts 4, tipografía Inter variable e iconos SVG inline (`iconos.js`) servidos desde `public/assets/vendor/`.
+- **Dashboard como vista inicial**: indicadores, análisis automático, distribución de notas, matrículas por curso y por mes, promedios y actividad reciente.
+- **Validación de datos antes de enviar**: tipo, longitud, rango y fechas coherentes se comprueban en el cliente; el campo inválido se marca y el formulario explica el motivo.
 
 ### Qué cambió, en una tabla
 
@@ -47,7 +41,7 @@ trabaja la presentación y la lectura cuantitativa de la información:
 > El cliente usa módulos ES, por lo que debe servirse por HTTP. Abrir `public/index.html` con
 > `file://` rompe las importaciones.
 >
-> Las librerías de estilos, iconos, gráficas y fuentes están en `public/vendor/`, así que **no se
+> Las librerías de estilos, iconos, gráficas y fuentes están en `public/assets/vendor/`, así que **no se
 > necesita internet** para ver la interfaz. Tampoco hay paso de compilación.
 
 `json-server` está fijado en **0.17.4** porque esa versión registra cada petición en la consola del
@@ -89,22 +83,34 @@ También existe `npm run start:php` para la API alternativa en PHP descrita al f
 
 ```text
 EduCore/
-├── db.json                  # Base de datos: seis colecciones
+├── db.json                        # Base de datos: seis colecciones
 ├── public/
-│   ├── index.html           # Estructura, dashboard y vistas
-│   ├── estilos.css          # Identidad de EduCore sobre Tabler
-│   ├── vendor/              # Tabler, ApexCharts, Inter y utilidades locales
-│   ├── entidades.js         # Modelo de vista: columnas, campos y relaciones
-│   ├── validacion.js        # Reglas de tipo, rango y fecha
-│   ├── estadisticas.js      # Cálculos del dashboard (funciones puras)
-│   ├── historial.js         # Actividad local de la interfaz (localStorage)
-│   ├── iconos.js            # Iconos de Tabler como SVG inline
-│   ├── dashboard.js         # Presentación del dashboard
-│   ├── api.js               # Capa de servicio: fetch + HttpError
-│   ├── ui.js                # Capa de presentación: DOM, formularios, avisos
-│   └── app.js               # Lógica de interfaz: estado, eventos, controladores
-├── api/                     # API alternativa en PHP (heredada)
-├── capturas/                # Evidencias de ejecución
+│   ├── index.html                 # Estructura, dashboard y vistas
+│   ├── assets/
+│   │   └── vendor/                # Bootstrap 5.3, ApexCharts e Inter locales
+│   ├── styles/                    # Sistema CSS modular (identidad naturaleza)
+│   │   ├── main.css               # Punto de entrada CSS
+│   │   ├── tokens.css             # Paleta verdosa claro/oscuro y variables
+│   │   ├── base.css               # Tipografía, fondo orgánico y utilidades
+│   │   ├── layout.css             # Navbar, barra lateral y pie
+│   │   ├── components.css         # KPIs, tarjetas, tablas, modales y avisos
+│   │   └── responsive.css         # Adaptación a tablets y celulares
+│   └── src/                       # Módulos ES organizados por responsabilidad
+│       ├── main.js                # Controlador principal: estado y eventos
+│       ├── config/
+│       │   └── entidades.js       # Modelo de vista: columnas, campos y reglas
+│       ├── services/
+│       │   ├── api.js             # Capa de servicio: fetch + HttpError
+│       │   └── historial.js       # Actividad local (localStorage)
+│       ├── domain/
+│       │   ├── validacion.js      # Reglas de tipo, rango y fecha
+│       │   └── estadisticas.js    # Cálculos del dashboard (funciones puras)
+│       └── ui/
+│           ├── ui.js              # Presentación: DOM, formularios, avisos
+│           ├── dashboard.js       # Presentación del dashboard y gráficas
+│           └── iconos.js          # Iconos de Tabler como SVG inline
+├── api/                           # API alternativa en PHP (heredada)
+├── capturas/                      # Evidencias de ejecución
 ├── package.json
 └── README.md
 ```
@@ -113,21 +119,21 @@ El desacoplamiento es estricto y verificable:
 
 | Archivo | Responsabilidad | No hace |
 | --- | --- | --- |
-| `api.js` | Construir peticiones `fetch`, validar `response.ok`, lanzar `HttpError` | No toca el DOM |
-| `ui.js` | Renderizar tablas, construir formularios, mostrar avisos y badges | No hace peticiones |
-| `app.js` | Mantener el estado, escuchar eventos, decidir qué operación ejecutar | No escribe HTML |
-| `entidades.js` | Describir cada colección y resolver nombres relacionados | No tiene efectos |
-| `validacion.js` | Validar tipos, rangos y fechas; preparar el objeto para la API | No toca el DOM ni hace peticiones |
-| `estadisticas.js` | Calcular KPIs, promedios, distribuciones y series | No toca el DOM ni hace peticiones |
-| `dashboard.js` | Escribir el HTML del dashboard a partir de las métricas | No hace peticiones |
-| `iconos.js` | Devolver el SVG inline de un icono de Tabler | No toca el estado ni el DOM global |
-| `historial.js` | Guardar y leer actividad en `localStorage` | No reemplaza a `db.json` |
+| `src/services/api.js` | Construir peticiones `fetch`, validar `response.ok`, lanzar `HttpError` | No toca el DOM |
+| `src/services/historial.js` | Guardar y leer actividad en `localStorage` | No reemplaza a `db.json` |
+| `src/config/entidades.js` | Describir cada colección y resolver nombres relacionados | No tiene efectos |
+| `src/domain/validacion.js` | Validar tipos, rangos y fechas; preparar el objeto para la API | No toca el DOM ni hace peticiones |
+| `src/domain/estadisticas.js` | Calcular KPIs, promedios, distribuciones y series | No toca el DOM ni hace peticiones |
+| `src/ui/ui.js` | Renderizar tablas, construir formularios, mostrar avisos y badges | No hace peticiones |
+| `src/ui/dashboard.js` | Escribir el HTML del dashboard y renderizar ApexCharts | No hace peticiones |
+| `src/ui/iconos.js` | Devolver el SVG inline de un icono de Tabler | No toca el estado ni el DOM global |
+| `src/main.js` | Mantener el estado, escuchar eventos, decidir qué operación ejecutar | No escribe HTML |
 
 Flujo de una operación:
 
 ```text
-evento del usuario → app.js (controlador) → api.js (fetch) → json-server
-                   ← ui.js (render/aviso) ← respuesta + estado HTTP
+evento del usuario → src/main.js (controlador) → src/services/api.js (fetch) → json-server
+                   ← src/ui/ui.js (render/aviso) ← respuesta + estado HTTP
 ```
 
 ---
@@ -245,7 +251,7 @@ la aplicación operativa. El `404` también queda registrado en la consola del s
 ### Persistencia
 
 Cada `POST`, `PUT`, `PATCH` o `DELETE` reescribe **`db.json`** en disco. El botón de cambio de estado
-de aprendices usa `PATCH /aprendices/:id` (`api.js:111-112`) y su evidencia está al final del log de
+de aprendices usa `PATCH /aprendices/:id` (`public/src/services/api.js`) y su evidencia está al final del log de
 consola. Para comprobarlo, cree un registro desde la interfaz y abra el archivo:
 
 ```bash

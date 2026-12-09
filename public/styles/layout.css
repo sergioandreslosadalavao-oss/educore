@@ -1,0 +1,129 @@
+/* ==========================================================================
+   layout.css — Navbar desplegable, encabezados y pie de página
+   ========================================================================== */
+
+.edu-navbar {
+  background-color: var(--edu-surface);
+  border-bottom: 1px solid var(--bs-border-color);
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--edu-radius-sm);
+  background-color: var(--bs-primary);
+  color: #ffffff;
+  flex: none;
+}
+
+.brand-mark svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.brand-title {
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  color: var(--bs-body-color);
+}
+
+.brand-subtitle {
+  font-size: 0.72rem;
+}
+
+.edu-navbar .nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.78rem;
+  border-radius: var(--edu-radius-sm);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--bs-body-color);
+  border: 0;
+  background: transparent;
+}
+
+.edu-navbar .nav-link:hover,
+.edu-navbar .nav-link:focus-visible {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-primary);
+}
+
+.edu-navbar .nav-link.active,
+.edu-navbar .dropdown-toggle.is-active-group {
+  background-color: var(--edu-primary-soft);
+  color: var(--bs-primary);
+  font-weight: 600;
+}
+
+.edu-navbar .dropdown-menu {
+  background-color: var(--edu-surface);
+  border-color: var(--bs-border-color);
+  border-radius: var(--edu-radius);
+  box-shadow: var(--edu-shadow);
+  padding: 0.35rem;
+  min-width: 13.5rem;
+}
+
+.edu-navbar .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.88rem;
+  color: var(--bs-body-color);
+}
+
+.edu-navbar .dropdown-item:hover {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-primary);
+}
+
+.edu-navbar .dropdown-item.active {
+  background-color: var(--bs-primary);
+  color: #ffffff;
+}
+
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.connection .dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.page-pretitle {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bs-secondary-color);
+}
+
+.page-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.footer {
+  background-color: var(--edu-surface);
+  border-top: 1px solid var(--bs-border-color);
+  padding: 0.9rem 0;
+  margin-top: 2rem;
+}

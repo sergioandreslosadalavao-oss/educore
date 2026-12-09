@@ -1,0 +1,158 @@
+/* ==========================================================================
+   responsive.css — Adaptación a tablets y celulares
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+  .edu-navbar .navbar-collapse {
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--bs-border-color);
+  }
+
+  .edu-navbar .nav-link {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .edu-navbar .dropdown-menu {
+    border: 0;
+    box-shadow: none;
+    background-color: var(--bs-tertiary-bg);
+    margin: 0.25rem 0 0.4rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .search-box {
+    width: 100%;
+  }
+
+  .programas-grid {
+    grid-template-columns: 1fr;
+    padding: 0.85rem;
+  }
+
+  .kpi-value {
+    font-size: 1.5rem;
+  }
+
+  .chart {
+    min-height: 220px;
+  }
+
+  /* Convierte la tabla en tarjetas apiladas en móvil */
+  .table-mobile-cards {
+    overflow-x: visible;
+  }
+
+  .table-mobile-cards thead {
+    display: none;
+  }
+
+  .table-mobile-cards tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .table-mobile-cards tbody tr {
+    display: block;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--edu-radius-sm);
+    background-color: var(--edu-surface-alt);
+    padding: 0.75rem 0.85rem;
+  }
+
+  .table-mobile-cards tbody tr.fila-riesgo {
+    border-color: color-mix(in srgb, var(--bs-danger) 45%, var(--bs-border-color));
+    background-color: color-mix(in srgb, var(--bs-danger) 7%, var(--edu-surface));
+  }
+
+  .table-mobile-cards tbody tr.fila-riesgo > td {
+    background-color: transparent !important;
+  }
+
+  .table-mobile-cards tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0 !important;
+    border: 0 !important;
+    text-align: right;
+    word-break: break-word;
+  }
+
+  .table-mobile-cards tbody td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+    text-align: left;
+  }
+
+  .table-mobile-cards tbody td:last-child {
+    margin-top: 0.4rem;
+    padding-top: 0.6rem !important;
+    border-top: 1px solid var(--bs-border-color) !important;
+  }
+
+  .row-actions,
+  .programa-actions {
+    width: 100%;
+    justify-content: stretch;
+    gap: 0.45rem;
+  }
+
+  .row-actions .btn-action,
+  .programa-actions .btn-action {
+    flex: 1 1 0;
+    min-height: 38px;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .toast-box {
+    left: 0.85rem;
+    right: 0.85rem;
+    bottom: 0.85rem;
+    width: auto;
+  }
+
+  .activity-item {
+    flex-wrap: wrap;
+  }
+
+  .activity-item > span.ms-auto {
+    width: 100%;
+    margin-left: 0 !important;
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .connection-text {
+    display: none;
+  }
+
+  .connection {
+    padding: 0.38rem;
+  }
+
+  #modal-backdrop .modal-dialog {
+    margin: 0.5rem;
+  }
+
+  .edu-modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .btn-modal-cancel,
+  .btn-modal-save {
+    width: 100%;
+  }
+}
