@@ -228,7 +228,7 @@ Además, `prepararPayload` normaliza lo que se envía al crear o editar: recorta
 | --- | --- | --- |
 | `200 OK` | GET, PATCH/PUT y DELETE exitosos | Aviso verde con la pista `200 OK` |
 | `201 Created` | POST exitoso | Aviso verde con la pista `201 Creado` |
-| `400` | Validación previa: documento o matrícula duplicada | Aviso rojo; no se envía la petición |
+| `400` (simulado en cliente) | Validación previa: documento o matrícula duplicada | Aviso rojo; no se envía la petición, por eso no aparece en el log del servidor |
 | `404` | Recurso inexistente (prueba controlada) | Aviso amigable; la app sigue funcionando |
 
 ### Prueba controlada de 404
@@ -244,8 +244,9 @@ la aplicación operativa. El `404` también queda registrado en la consola del s
 
 ### Persistencia
 
-Cada `POST`, `PUT`, `PATCH` o `DELETE` reescribe **`db.json`** en disco. Para comprobarlo, cree un
-registro desde la interfaz y abra el archivo:
+Cada `POST`, `PUT`, `PATCH` o `DELETE` reescribe **`db.json`** en disco. El botón de cambio de estado
+de aprendices usa `PATCH /aprendices/:id` (`api.js:111-112`) y su evidencia está al final del log de
+consola. Para comprobarlo, cree un registro desde la interfaz y abra el archivo:
 
 ```bash
 grep -n "documento" db.json
@@ -272,7 +273,19 @@ grep -n "documento" db.json
 
 El log real de la consola del servidor está en
 [`capturas/consola-servidor.log`](capturas/consola-servidor.log). Obsérvese que solo se registra
-**un** `POST`: los intentos inválidos y el documento duplicado nunca llegaron al servidor.
+**un** `POST`: los intentos inválidos y el documento duplicado nunca llegaron al servidor. Al final
+del archivo hay una sesión complementaria con el `PATCH` de cambio de estado: usa el mismo endpoint
+que el botón de la interfaz (`api.js`, `cambiarEstadoAprendiz`).
+
+Correspondencia entre la acción en el navegador y el registro en la consola:
+
+| Acción en el navegador | Petición en la consola | Código |
+| --- | --- | --- |
+| Abrir el cliente | `GET /programas`, `/aprendices`, `/instructores`, `/cursos`, `/matriculas`, `/calificaciones` | 200 |
+| Guardar un aprendiz nuevo | `POST /aprendices` | 201 |
+| Alternar Activo/Inactivo | `PATCH /aprendices/:id` | 200 |
+| Eliminar un aprendiz | `DELETE /aprendices/:id` | 200 |
+| Enlace `?demo=404` | `GET /aprendices/id-inexistente-...` | 404 |
 
 ```text
 POST /aprendices 201 12.351 ms - 243
@@ -287,23 +300,32 @@ GET /aprendices/id-inexistente-1796305705229 404 7.168 ms - 2
 El repositorio avanza por fases con commits descriptivos:
 
 ```text
-feat: lanzamiento inicial de EduCore con CRUD dinámico y API REST
-chore: migrar la API simulada a json-server y persistir en db.json
-fix(api): adaptar la API PHP heredada a db.json
-feat(api): capa de consumo REST desacoplada con HttpError
-feat(ui): renderizado, alertas por código HTTP y panel de peticiones
-feat(app): vistas de aprendices, oferta, matrículas y notas
-test: capturas del cliente y log real de la consola del servidor
-docs: README con instalación, endpoints, fases y evidencias
-refactor(ui): centrar la interfaz en las seis entidades de db.json
-test: recapturar las nueve vistas y el log real del servidor
-docs: README alineado a la interfaz por entidades y a las nuevas capturas
-feat: Mejora de sistema de insercion de datos para mas seguridad
-feat(ui): rediseño visual con Tabler, ApexCharts e iconos locales
-feat(dashboard): panel cuantitativo con análisis e historial de actividad
-test: recapturar evidencias con la interfaz visual y el dashboard
+docs: documentar la interfaz Tabler y el dashboard
+test: recapturar evidencias con la interfaz Tabler
+feat(ui): rediseñar la interfaz con Tabler, ApexCharts e iconos locales
 docs: documentar la interfaz visual y el dashboard
+test: recapturar evidencias con la interfaz visual y el dashboard
+feat(ui): rediseño visual y dashboard analítico
+feat: Mejora de sistema de insercion de datos para mas seguridad
+docs: reestructurar el README para la version 2.0 centrada en entidades
+docs: README alineado a la interfaz por entidades y a las nuevas capturas
+test: recapturar las nueve vistas y el log real del servidor
+refactor(ui): centrar la interfaz en las seis entidades de db.json
+docs: README con instalación, endpoints, fases y evidencias
+test: capturas del cliente y log real de la consola del servidor
+feat(app): vistas de aprendices, oferta, matrículas y notas
+feat(ui): renderizado, alertas por código HTTP y panel de peticiones
+feat(api): capa de consumo REST desacoplada con HttpError
+fix(api): adaptar la API PHP heredada a db.json y comparar ids numéricos
+chore: migrar la API simulada a json-server y persistir en db.json
+Delete author information from README
+Initialize README with project details
+feat: lanzamiento inicial de EduCore con CRUD dinámico y API REST
 ```
+
+La lista reproduce los asuntos reales de `git log --oneline`. El historial también incluye cinco
+commits automáticos `Agent host session ...` generados por la herramienta de sesión; no
+corresponden a cambios del proyecto.
 
 ---
 

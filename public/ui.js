@@ -49,6 +49,12 @@ export function pintarIconos() {
   });
 }
 
+/** Actualiza el icono del botón de tema desde la capa de presentación. */
+export function actualizarBotonTema(oscuro) {
+  const boton = document.getElementById("theme-toggle");
+  if (boton) boton.innerHTML = icono(oscuro ? "sun" : "moon");
+}
+
 /* ------------------------------------------------------------------ */
 /* Mensajes y estado de conexión                                       */
 /* ------------------------------------------------------------------ */

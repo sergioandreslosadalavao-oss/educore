@@ -48,3 +48,12 @@ GET /cursos 200 8.071 ms - 598
 GET /matriculas 200 8.828 ms - 507
 GET /calificaciones 200 4.911 ms - 390
 GET /aprendices/id-inexistente-1796305705229 404 7.168 ms - 2
+
+--- Sesion complementaria: verificacion del PATCH de cambio de estado (mismo endpoint que usa api.js:111-112) ---
+GET /aprendices/1 200 25.891 ms - 248
+GET /aprendices/1 200 4.325 ms - 248
+PATCH /aprendices/1 200 26.453 ms - 250
+GET /aprendices/1 200 3.137 ms - 250
+PATCH /aprendices/1 200 8.795 ms - 248
+GET /aprendices/1 200 3.144 ms - 248
+--- Fin de la sesion complementaria ---
