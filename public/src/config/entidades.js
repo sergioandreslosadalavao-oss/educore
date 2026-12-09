@@ -162,9 +162,8 @@ export const ENTIDADES = {
         label: "Fecha de nacimiento",
         type: "date",
         required: true,
-        minFecha: "1950-01-01",
         edadMinima: 14,
-        ayuda: "Entre 1950 y hoy menos 14 años.",
+        ayuda: "Edad mínima de ingreso al SENA: 14 años (Acuerdo 009 de 2024, art. 10.2).",
       },
       {
         name: "ciudad",
@@ -228,6 +227,14 @@ export const ENTIDADES = {
         maxLength: 60,
         pattern: PATRON_PERSONA,
         patternMsg: MSG_PERSONA,
+      },
+      {
+        name: "fechaNacimiento",
+        label: "Fecha de nacimiento",
+        type: "date",
+        required: true,
+        edadMinima: 18,
+        ayuda: "Mínimo 18 años según la regla local definida para este prototipo.",
       },
       {
         name: "correo",
