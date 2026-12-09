@@ -5,7 +5,9 @@
 
 import * as api from "./api.js";
 import * as ui from "./ui.js";
-import { ENTIDADES } from "./entidades.js";
+import * as historial from "./historial.js";
+import { renderDashboard } from "./dashboard.js";
+import { ENTIDADES, nombreCompleto } from "./entidades.js";
 import { validarCampo, validarEntidad, prepararPayload } from "./validacion.js";
 
 const state = {
@@ -17,7 +19,7 @@ const state = {
   calificaciones: [],
 };
 
-let entidadActual = "programas";
+let vistaActual = "dashboard";
 let editandoId = null;
 let termino = "";
 
@@ -55,14 +57,18 @@ async function cargarTodo() {
 }
 
 function filasVisibles() {
-  const filas = state[entidadActual] ?? [];
+  const filas = state[vistaActual] ?? [];
   if (!termino) return filas;
   const t = termino.toLowerCase();
   return filas.filter((fila) => JSON.stringify(fila).toLowerCase().includes(t));
 }
 
 function render() {
-  ui.renderTabla(entidadActual, filasVisibles(), state);
+  if (vistaActual === "dashboard") {
+    renderDashboard(state, historial.leer());
+    return;
+  }
+  ui.renderTabla(vistaActual, filasVisibles(), state);
 }
 
 /* ------------------------------------------------------------------ */
@@ -70,7 +76,7 @@ function render() {
 /* ------------------------------------------------------------------ */
 
 function leerFormulario() {
-  const def = ENTIDADES[entidadActual];
+  const def = ENTIDADES[vistaActual];
   const form = document.getElementById("entity-form");
   const datos = {};
 
@@ -84,16 +90,16 @@ function leerFormulario() {
 
 function abrirNuevo() {
   editandoId = null;
-  ui.construirFormulario(entidadActual, null, state);
-  ui.abrirModal(`Nuevo ${ENTIDADES[entidadActual].singular}`);
+  ui.construirFormulario(vistaActual, null, state);
+  ui.abrirModal(`Nuevo ${ENTIDADES[vistaActual].singular}`);
 }
 
 function abrirEdicion(id) {
-  const item = state[entidadActual].find((x) => String(x.id) === String(id));
+  const item = state[vistaActual].find((x) => String(x.id) === String(id));
   if (!item) return;
   editandoId = id;
-  ui.construirFormulario(entidadActual, item, state);
-  ui.abrirModal(`Editar ${ENTIDADES[entidadActual].singular}`);
+  ui.construirFormulario(vistaActual, item, state);
+  ui.abrirModal(`Editar ${ENTIDADES[vistaActual].singular}`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -153,6 +159,19 @@ function validarUnicidad(entidad, datos) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Descripción legible de un registro (para el historial)              */
+/* ------------------------------------------------------------------ */
+
+function describir(entidad, item) {
+  if (!item) return "";
+  if (entidad === "programas") return `${item.codigo ?? ""} · ${item.nombre ?? ""}`.trim();
+  if (entidad === "aprendices" || entidad === "instructores") return nombreCompleto(item);
+  if (entidad === "cursos") return item.nombre ?? "";
+  if (entidad === "matriculas") return `#${item.id}`;
+  return `#${item.id}`;
+}
+
+/* ------------------------------------------------------------------ */
 /* Mutaciones                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -160,7 +179,7 @@ async function guardar(evento) {
   evento.preventDefault();
   const crudos = leerFormulario();
 
-  const errores = validarEntidad(entidadActual, crudos);
+  const errores = validarEntidad(vistaActual, crudos);
   if (errores.size) {
     ui.mostrarErroresFormulario(errores);
     ui.mostrarToast({
@@ -173,9 +192,9 @@ async function guardar(evento) {
     return;
   }
 
-  const datos = prepararPayload(entidadActual, crudos);
+  const datos = prepararPayload(vistaActual, crudos);
 
-  const errorUnicidad = validarUnicidad(entidadActual, datos);
+  const errorUnicidad = validarUnicidad(vistaActual, datos);
   if (errorUnicidad) {
     errorUnicidad.campos.forEach((nombreCampo) =>
       ui.marcarErrorCampo(nombreCampo, errorUnicidad.mensaje),
@@ -184,7 +203,7 @@ async function guardar(evento) {
     ui.mostrarToast({
       variant: "error",
       status: 400,
-      message: errorUnicidad.mensaje,
+      message: `${errorUnicidad.mensaje} Validación local: no se envió la petición.`,
     });
     return;
   }
@@ -194,16 +213,23 @@ async function guardar(evento) {
 
   try {
     const respuesta = editando
-      ? await api.actualizar(entidadActual, editandoId, datos)
-      : await api.crear(entidadActual, datos);
+      ? await api.actualizar(vistaActual, editandoId, datos)
+      : await api.crear(vistaActual, datos);
+
+    const guardado = respuesta.data ?? datos;
+    historial.registrar({
+      accion: editando ? "editar" : "crear",
+      entidad: vistaActual,
+      detalle: describir(vistaActual, guardado),
+    });
 
     ui.cerrarModal();
     ui.mostrarToast({
       variant: "success",
       status: respuesta.status,
       message: editando
-        ? `${capitalizar(ENTIDADES[entidadActual].singular)} actualizado.`
-        : `${capitalizar(ENTIDADES[entidadActual].singular)} registrado.`,
+        ? `${capitalizar(ENTIDADES[vistaActual].singular)} actualizado.`
+        : `${capitalizar(ENTIDADES[vistaActual].singular)} registrado.`,
     });
     await cargarTodo();
   } catch (error) {
@@ -214,14 +240,19 @@ async function guardar(evento) {
 }
 
 async function eliminar(id) {
-  const item = state[entidadActual].find((x) => String(x.id) === String(id));
+  const item = state[vistaActual].find((x) => String(x.id) === String(id));
   if (!item) return;
 
-  const nombre = ENTIDADES[entidadActual].singular;
+  const nombre = ENTIDADES[vistaActual].singular;
   if (!window.confirm(`¿Eliminar este ${nombre} definitivamente?`)) return;
 
   try {
-    const respuesta = await api.eliminar(entidadActual, id);
+    const respuesta = await api.eliminar(vistaActual, id);
+    historial.registrar({
+      accion: "eliminar",
+      entidad: vistaActual,
+      detalle: describir(vistaActual, item),
+    });
     ui.mostrarToast({
       variant: "success",
       status: respuesta.status,
@@ -240,6 +271,11 @@ async function alternarEstado(id) {
 
   try {
     const respuesta = await api.actualizarParcial("aprendices", id, { estado });
+    historial.registrar({
+      accion: "estado",
+      entidad: "aprendices",
+      detalle: `${nombreCompleto(aprendiz)} → ${estado}`,
+    });
     ui.mostrarToast({
       variant: "success",
       status: respuesta.status,
@@ -286,20 +322,50 @@ async function probarRecursoInexistente() {
 
 const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
+function aplicarTema(tema) {
+  const oscuro = tema === "dark";
+  document.documentElement.setAttribute("data-bs-theme", oscuro ? "dark" : "light");
+  ui.actualizarBotonTema(oscuro);
+  try {
+    window.localStorage.setItem("educore.tema", oscuro ? "dark" : "light");
+  } catch {
+    // Sin almacenamiento disponible, el tema solo dura la sesión.
+  }
+}
+
+function temaInicial() {
+  let guardado = null;
+  try {
+    guardado = window.localStorage.getItem("educore.tema");
+  } catch {
+    guardado = null;
+  }
+  if (guardado === "dark" || guardado === "light") return guardado;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function irAVista(vista) {
+  vistaActual = vista;
+  editandoId = null;
+  termino = "";
+  const buscador = document.getElementById("search");
+  if (buscador) buscador.value = "";
+  ui.activarVista(vista);
+  render();
+
+  const url = new URL(window.location.href);
+  if (vista === "dashboard") url.searchParams.delete("view");
+  else url.searchParams.set("view", vista);
+  window.history.replaceState({}, "", url);
+}
+
 /* ------------------------------------------------------------------ */
 /* Eventos y arranque                                                  */
 /* ------------------------------------------------------------------ */
 
 function conectarEventos() {
   document.querySelectorAll(".tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      entidadActual = tab.dataset.entity;
-      editandoId = null;
-      termino = "";
-      document.getElementById("search").value = "";
-      ui.activarVista(entidadActual);
-      render();
-    });
+    tab.addEventListener("click", () => irAVista(tab.dataset.view));
   });
 
   document.getElementById("btn-nuevo").addEventListener("click", abrirNuevo);
@@ -309,7 +375,7 @@ function conectarEventos() {
 
   // Evita caracteres inválidos en campos numéricos (e, E, +, negativos o decimales en enteros).
   form.addEventListener("keydown", (evento) => {
-    const campo = ENTIDADES[entidadActual].campos.find((c) => c.name === evento.target?.name);
+    const campo = ENTIDADES[vistaActual]?.campos.find((c) => c.name === evento.target?.name);
     if (!campo || campo.type !== "number") return;
     const bloqueados = ["e", "E", "+"];
     if (campo.min !== undefined && campo.min >= 0) bloqueados.push("-");
@@ -319,7 +385,7 @@ function conectarEventos() {
 
   // Normaliza entrada en tiempo real y limpia el error del campo mientras el usuario escribe.
   form.addEventListener("input", (evento) => {
-    const campo = ENTIDADES[entidadActual].campos.find((c) => c.name === evento.target?.name);
+    const campo = ENTIDADES[vistaActual]?.campos.find((c) => c.name === evento.target?.name);
     if (!campo) return;
     if (campo.soloDigitos) {
       const limpio = evento.target.value.replace(/\D+/g, "");
@@ -335,7 +401,7 @@ function conectarEventos() {
 
   // Valida selects y fechas al cambiar su valor, y limpia otros errores.
   form.addEventListener("change", (evento) => {
-    const campo = ENTIDADES[entidadActual].campos.find((c) => c.name === evento.target?.name);
+    const campo = ENTIDADES[vistaActual]?.campos.find((c) => c.name === evento.target?.name);
     if (!campo) return;
     ui.limpiarErrorCampo(campo.name);
     if (campo.type === "date" || campo.type.startsWith("select")) {
@@ -346,7 +412,7 @@ function conectarEventos() {
 
   // Valida al salir del campo para avisar antes de intentar guardar.
   form.addEventListener("focusout", (evento) => {
-    const campo = ENTIDADES[entidadActual].campos.find((c) => c.name === evento.target?.name);
+    const campo = ENTIDADES[vistaActual]?.campos.find((c) => c.name === evento.target?.name);
     if (!campo) return;
     const mensaje = validarCampo(campo, evento.target.value);
     if (mensaje) ui.marcarErrorCampo(campo.name, mensaje);
@@ -360,6 +426,12 @@ function conectarEventos() {
   document.getElementById("search").addEventListener("input", (e) => {
     termino = e.target.value.trim();
     render();
+  });
+
+  document.getElementById("theme-toggle")?.addEventListener("click", () => {
+    const actual = document.documentElement.getAttribute("data-bs-theme");
+    aplicarTema(actual === "dark" ? "light" : "dark");
+    if (vistaActual === "dashboard") render();
   });
 
   document.getElementById("tbody").addEventListener("click", (evento) => {
@@ -376,8 +448,16 @@ function conectarEventos() {
   });
 }
 
+function vistaInicial() {
+  const pedida = new URLSearchParams(window.location.search).get("view");
+  return pedida && ENTIDADES[pedida] ? pedida : "dashboard";
+}
+
 function iniciar() {
-  ui.activarVista(entidadActual);
+  aplicarTema(temaInicial());
+  ui.pintarIconos();
+  vistaActual = vistaInicial();
+  ui.activarVista(vistaActual);
   conectarEventos();
   cargarTodo();
 

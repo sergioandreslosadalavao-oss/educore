@@ -1,10 +1,10 @@
 /**
- * ui.js — Capa de presentación (DOM).
+ * ui.js — Capa de presentación (DOM) sobre Tabler UI.
  * Transforma datos en HTML y muestra mensajes. No realiza peticiones HTTP.
  */
 
 import { ENTIDADES, nombreCompleto } from "./entidades.js";
-import { hoyISO, fechaMinima, fechaMaxima } from "./validacion.js";
+import { icono } from "./iconos.js";
 
 const STATUS_TEXT = {
   200: "OK",
@@ -39,25 +39,52 @@ export function estadoBadge(estado) {
     estado === "Disponible" ||
     estado === "Matriculado";
   const texto = typeof estado === "boolean" ? (estado ? "Activo" : "Inactivo") : estado;
-  return `<span class="badge ${activo ? "badge-activo" : "badge-inactivo"}">${escapeHtml(texto)}</span>`;
+  return `<span class="badge badge-soft-${activo ? "success" : "danger"}">${escapeHtml(texto)}</span>`;
+}
+
+/** Rellena todos los elementos con data-icon usando SVG inline. */
+export function pintarIconos() {
+  document.querySelectorAll("[data-icon]").forEach((el) => {
+    el.innerHTML = icono(el.dataset.icon);
+  });
+}
+
+/** Actualiza el icono del botón de tema desde la capa de presentación. */
+export function actualizarBotonTema(oscuro) {
+  const boton = document.getElementById("theme-toggle");
+  if (boton) boton.innerHTML = icono(oscuro ? "sun" : "moon");
 }
 
 /* ------------------------------------------------------------------ */
 /* Mensajes y estado de conexión                                       */
 /* ------------------------------------------------------------------ */
 
-/**
- * Muestra una notificación breve. El código HTTP se agrega como pista
- * discreta al final, sin convertirse en el centro del mensaje.
- */
 export function mostrarToast({ variant = "info", message, status = null }) {
   const box = document.getElementById("toast");
   if (!box) return;
-  const pista = status === null ? "" : `<span class="status-hint" title="Código HTTP">${status} ${STATUS_TEXT[status] ?? ""}</span>`;
-  box.className = `toast toast-${variant}`;
-  box.innerHTML = `<span>${escapeHtml(message)}</span>${pista}`;
+
+  const variantes = {
+    success: { clase: "alert-success", icono: "circle-check" },
+    error: { clase: "alert-danger", icono: "alert-triangle" },
+    info: { clase: "alert-info", icono: "info-circle" },
+  };
+  const v = variantes[variant] ?? variantes.info;
+  const pista =
+    status === null
+      ? ""
+      : `<span class="toast-hint" title="Código HTTP">${status} ${STATUS_TEXT[status] ?? ""}</span>`;
+
+  box.innerHTML = `<div class="alert ${v.clase} alert-dismissible" role="alert">
+    <div class="d-flex align-items-center gap-2">
+      ${icono(v.icono, "alert-icon")}
+      <span>${escapeHtml(message)}</span>
+      ${pista}
+    </div>
+  </div>`;
+  box.classList.remove("hidden");
+
   clearTimeout(mostrarToast._timer);
-  mostrarToast._timer = setTimeout(() => box.classList.add("hidden"), 4200);
+  mostrarToast._timer = setTimeout(() => box.classList.add("hidden"), 4400);
 }
 
 export function ocultarToast() {
@@ -67,7 +94,12 @@ export function ocultarToast() {
 export function setConnectionState(state, text) {
   const badge = document.getElementById("connection-status");
   if (!badge) return;
-  badge.className = `connection connection-${state}`;
+  const estilos = {
+    ok: "badge-soft-success",
+    pending: "badge-soft-warning",
+    error: "badge-soft-danger",
+  };
+  badge.className = `badge connection ${estilos[state] ?? "badge-soft-secondary"}`;
   badge.innerHTML = `<span class="dot"></span>${escapeHtml(text)}`;
 }
 
@@ -82,14 +114,22 @@ export function renderTabla(entidad, filas, state) {
   const empty = document.getElementById("empty");
   const table = document.getElementById("tabla");
 
-  thead.innerHTML = `<tr>${def.columnas.map((c) => `<th>${escapeHtml(c.label)}</th>`).join("")}<th class="actions-col"></th></tr>`;
+  thead.innerHTML = `<tr>${def.columnas
+    .map(
+      (columna) =>
+        `<th>${escapeHtml(columna.label)}</th>`,
+    )
+    .join("")}<th class="w-1"></th></tr>`;
 
   document.getElementById("count").textContent = filas.length;
 
   if (!filas.length) {
     table.classList.add("hidden");
     empty.classList.remove("hidden");
-    empty.textContent = `No hay ${def.titulo.toLowerCase()} registrados todavía.`;
+    const subtitulo = empty.querySelector(".empty-subtitle");
+    if (subtitulo) {
+      subtitulo.textContent = `No hay ${def.titulo.toLowerCase()} registrados todavía.`;
+    }
     tbody.innerHTML = "";
     return;
   }
@@ -100,14 +140,18 @@ export function renderTabla(entidad, filas, state) {
   tbody.innerHTML = filas
     .map((fila) => {
       const celdas = def.columnas
-        .map((col) => {
-          const valor = col.valor(fila, state);
-          if (col.tipo === "estado") return `<td>${estadoBadge(valor)}</td>`;
-          if (col.tipo === "fecha") return `<td class="mono">${escapeHtml(formatDate(valor))}</td>`;
-          if (col.tipo === "nota") {
+        .map((columna) => {
+          const valor = columna.valor(fila, state);
+          if (columna.tipo === "estado") return `<td>${estadoBadge(valor)}</td>`;
+          if (columna.tipo === "fecha") {
+            return `<td class="text-secondary small">${escapeHtml(formatDate(valor))}</td>`;
+          }
+          if (columna.tipo === "nota") {
             const nota = Number(valor);
             const baja = nota < 3;
-            return `<td><span class="nota ${baja ? "nota-baja" : "nota-ok"}">${nota.toFixed(1)}</span></td>`;
+            return `<td><span class="badge nota badge-soft-${
+              baja ? "danger" : "success"
+            }">${nota.toFixed(1)}</span></td>`;
           }
           return `<td>${escapeHtml(valor)}</td>`;
         })
@@ -116,28 +160,29 @@ export function renderTabla(entidad, filas, state) {
       const enRiesgo = entidad === "calificaciones" && Number(fila.nota) < 3;
       const toggle =
         entidad === "aprendices"
-          ? `<button class="btn-state" data-action="toggle" data-id="${escapeHtml(fila.id)}">
-              <i data-lucide="power" class="w-3.5 h-3.5"></i>${
-                fila.estado === "Activo" ? "Inactivar" : "Activar"
-              }</button>`
+          ? `<button class="btn btn-sm btn-ghost-success" data-action="toggle" data-id="${escapeHtml(
+              fila.id,
+            )}" title="${fila.estado === "Activo" ? "Inactivar" : "Activar"}" aria-label="${
+              fila.estado === "Activo" ? "Inactivar" : "Activar"
+            }">${icono("user-check")}</button>`
           : "";
 
       return `<tr class="${enRiesgo ? "fila-riesgo" : ""}">
         ${celdas}
-        <td class="acciones">
-          ${toggle}
-          <button class="btn-edit" data-action="editar" data-id="${escapeHtml(fila.id)}">
-            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>Editar
-          </button>
-          <button class="btn-danger" data-action="eliminar" data-id="${escapeHtml(fila.id)}">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Eliminar
-          </button>
+        <td>
+          <div class="row-actions">
+            ${toggle}
+            <button class="btn btn-sm btn-ghost-secondary" data-action="editar" data-id="${escapeHtml(
+              fila.id,
+            )}" title="Editar" aria-label="Editar">${icono("pencil")}</button>
+            <button class="btn btn-sm btn-ghost-danger" data-action="eliminar" data-id="${escapeHtml(
+              fila.id,
+            )}" title="Eliminar" aria-label="Eliminar">${icono("trash")}</button>
+          </div>
         </td>
       </tr>`;
     })
     .join("");
-
-  window.lucide?.createIcons();
 }
 
 /* ------------------------------------------------------------------ */
@@ -172,7 +217,7 @@ function valorInicial(campo, item) {
   if (item && item[campo.name] !== undefined && item[campo.name] !== null) {
     return typeof item[campo.name] === "boolean" ? String(item[campo.name]) : item[campo.name];
   }
-  if (campo.default === "today") return hoyISO();
+  if (campo.default === "today") return new Date().toISOString().slice(0, 10);
   return campo.default ?? "";
 }
 
@@ -183,18 +228,15 @@ function atributosEntrada(campo) {
     if (campo.min !== undefined) attrs.push(`min="${campo.min}"`);
     if (campo.max !== undefined) attrs.push(`max="${campo.max}"`);
     if (campo.step) attrs.push(`step="${campo.step}"`);
-    attrs.push(`inputmode="${campo.inputmode ?? (campo.integer ? "numeric" : "decimal")}"`);
-  } else if (campo.type === "date") {
-    const minimo = fechaMinima(campo);
-    const maximo = fechaMaxima(campo);
-    if (minimo) attrs.push(`min="${minimo}"`);
-    if (maximo) attrs.push(`max="${maximo}"`);
+    attrs.push(`inputmode="${campo.inputmode ?? "decimal"}"`);
   } else if (campo.inputmode) {
     attrs.push(`inputmode="${campo.inputmode}"`);
   }
   if (campo.placeholder) attrs.push(`placeholder="${escapeHtml(campo.placeholder)}"`);
   return attrs.join(" ");
 }
+
+const anchoCompleto = (campo) => campo.name === "descripcion" || campo.name === "observacion";
 
 export function construirFormulario(entidad, item, state) {
   const def = ENTIDADES[entidad];
@@ -213,24 +255,34 @@ export function construirFormulario(entidad, item, state) {
         const opciones = opcionesSelect(campo, state)
           .map(
             (op) =>
-              `<option value="${escapeHtml(op.v)}" ${String(op.v) === String(valor) ? "selected" : ""}>${escapeHtml(op.t)}</option>`,
+              `<option value="${escapeHtml(op.v)}" ${
+                String(op.v) === String(valor) ? "selected" : ""
+              }>${escapeHtml(op.t)}</option>`,
           )
           .join("");
-        control = `<select name="${campo.name}" id="${id}" ${campo.required ? "required" : ""} ${descrito}>${placeholder}${opciones}</select>`;
+        control = `<select name="${campo.name}" id="${id}" class="form-select" ${
+          campo.required ? "required" : ""
+        } ${descrito}>${placeholder}${opciones}</select>`;
       } else {
-        control = `<input name="${campo.name}" id="${id}" type="${campo.type}" value="${escapeHtml(valor)}" ${atributosEntrada(campo)} ${
+        control = `<input name="${campo.name}" id="${id}" type="${campo.type}" value="${escapeHtml(
+          valor,
+        )}" class="form-control" ${atributosEntrada(campo)} ${
           campo.required ? "required" : ""
         } ${descrito} />`;
       }
 
-      const ayuda = campo.ayuda ? `<small class="field-hint">${escapeHtml(campo.ayuda)}</small>` : "";
+      const ayuda = campo.ayuda
+        ? `<small class="field-hint">${escapeHtml(campo.ayuda)}</small>`
+        : "";
 
-      return `<label class="field" for="${id}">
-        <span>${escapeHtml(campo.label)}${campo.required ? " *" : ""}</span>
+      return `<div class="col-12 ${anchoCompleto(campo) ? "" : "col-md-6"}">
+        <label class="form-label" for="${id}">
+          ${escapeHtml(campo.label)}${campo.required ? ' <span class="text-danger">*</span>' : ""}
+        </label>
         ${control}
         ${ayuda}
-        <small class="field-error" id="err-${campo.name}" data-error-for="${campo.name}" role="alert"></small>
-      </label>`;
+        <div class="field-error" id="err-${campo.name}" data-error-for="${campo.name}" role="alert"></div>
+      </div>`;
     })
     .join("");
 }
@@ -277,7 +329,9 @@ export function mostrarErroresFormulario(errores) {
     if (!primero) primero = name;
   }
   if (primero) {
-    document.querySelector(`#entity-form [name="${primero}"]`)?.focus();
+    const control = document.querySelector(`#entity-form [name="${primero}"]`);
+    control?.focus();
+    control?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 }
 
@@ -287,12 +341,19 @@ export function mostrarErroresFormulario(errores) {
 
 export function abrirModal(titulo) {
   document.getElementById("modal-title").textContent = titulo;
-  document.getElementById("modal-backdrop").classList.remove("hidden");
-  setTimeout(() => document.querySelector("#entity-form input, #entity-form select")?.focus(), 30);
+  const backdrop = document.getElementById("modal-backdrop");
+  backdrop.classList.remove("hidden");
+  backdrop.classList.add("show");
+  document.body.classList.add("modal-open");
+  setTimeout(() => document.querySelector("#entity-form input, #entity-form select")?.focus(), 40);
 }
 
 export function cerrarModal() {
-  document.getElementById("modal-backdrop")?.classList.add("hidden");
+  const backdrop = document.getElementById("modal-backdrop");
+  if (!backdrop) return;
+  backdrop.classList.add("hidden");
+  backdrop.classList.remove("show");
+  document.body.classList.remove("modal-open");
 }
 
 export function setGuardando(guardando) {
@@ -306,12 +367,19 @@ export function setGuardando(guardando) {
 /* Navegación                                                          */
 /* ------------------------------------------------------------------ */
 
-export function activarVista(entidad) {
+export function activarVista(vista) {
+  const esDashboard = vista === "dashboard";
+
   document.querySelectorAll(".tab").forEach((tab) => {
-    const activo = tab.dataset.entity === entidad;
+    const activo = tab.dataset.view === vista;
     tab.classList.toggle("active", activo);
     tab.setAttribute("aria-selected", activo ? "true" : "false");
   });
-  document.getElementById("view-title").textContent = ENTIDADES[entidad].titulo;
-  window.lucide?.createIcons();
+
+  document.getElementById("panel-dashboard")?.classList.toggle("hidden", !esDashboard);
+  document.getElementById("panel-entidad")?.classList.toggle("hidden", esDashboard);
+
+  if (!esDashboard && ENTIDADES[vista]) {
+    document.getElementById("view-title").textContent = ENTIDADES[vista].titulo;
+  }
 }

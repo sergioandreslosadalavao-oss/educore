@@ -1,6 +1,6 @@
 {
   "name": "educore",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "description": "Sistema de gestión académica: cliente web (HTML, CSS, JavaScript) sobre una API REST simulada con json-server",
   "main": "index.js",
   "scripts": {

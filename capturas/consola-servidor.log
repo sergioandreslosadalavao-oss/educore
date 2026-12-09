@@ -1,4 +1,8 @@
 
+> educore@1.0.0 start
+> json-server db.json --port 3000 --static public
+
+
   \{^_^}/ hi!
 
   Loading db.json
@@ -16,30 +20,40 @@
   http://localhost:3000
 
   Type s + enter at any time to create a snapshot of the database
-GET /programas 200 15.254 ms - 331
-GET /aprendices 200 14.270 ms - 838
-GET /instructores 200 15.319 ms - 426
-GET /cursos 200 16.054 ms - 598
-GET /matriculas 200 5.390 ms - 507
-GET /calificaciones 200 4.053 ms - 390
-POST /aprendices 201 18.737 ms - 243
-GET /programas 200 2.964 ms - 331
-GET /instructores 200 3.211 ms - 426
-GET /aprendices 200 4.419 ms - -
-GET /cursos 200 2.639 ms - 598
-GET /matriculas 200 3.053 ms - 507
-GET /calificaciones 200 5.141 ms - 390
-DELETE /aprendices/94sMNTy 200 5.533 ms - 2
-GET /programas 200 2.549 ms - 331
-GET /aprendices 200 2.543 ms - 838
-GET /instructores 200 3.339 ms - 426
-GET /cursos 200 3.692 ms - 598
-GET /matriculas 200 4.230 ms - 507
-GET /calificaciones 200 4.752 ms - 390
-GET /programas 200 2.833 ms - 331
-GET /aprendices 200 4.319 ms - 838
-GET /instructores 200 6.104 ms - 426
-GET /cursos 200 6.577 ms - 598
-GET /matriculas 200 2.964 ms - 507
-GET /calificaciones 200 4.101 ms - 390
-GET /aprendices/id-inexistente-1796250477833 404 5.252 ms - 2
+GET /programas 200 6.821 ms - 331
+GET /programas 200 4.156 ms - 331
+GET /aprendices 200 4.232 ms - 838
+GET /instructores 200 4.200 ms - 426
+GET /cursos 200 4.192 ms - 598
+GET /matriculas 200 4.771 ms - 507
+GET /calificaciones 200 6.303 ms - 390
+POST /aprendices 201 12.351 ms - 243
+GET /programas 200 1.782 ms - 331
+GET /instructores 200 3.275 ms - 426
+GET /cursos 200 4.330 ms - 598
+GET /matriculas 200 7.968 ms - 507
+GET /aprendices 200 5.616 ms - -
+GET /calificaciones 200 10.298 ms - 390
+DELETE /aprendices/zXXJFCd 200 6.134 ms - 2
+GET /programas 200 3.020 ms - 331
+GET /aprendices 200 3.159 ms - 838
+GET /instructores 200 3.358 ms - 426
+GET /cursos 200 3.772 ms - 598
+GET /matriculas 200 4.404 ms - 507
+GET /calificaciones 200 5.334 ms - 390
+GET /programas 200 5.095 ms - 331
+GET /aprendices 200 3.648 ms - 838
+GET /instructores 200 5.962 ms - 426
+GET /cursos 200 8.071 ms - 598
+GET /matriculas 200 8.828 ms - 507
+GET /calificaciones 200 4.911 ms - 390
+GET /aprendices/id-inexistente-1796305705229 404 7.168 ms - 2
+
+--- Sesion complementaria: verificacion del PATCH de cambio de estado (mismo endpoint que usa api.js:111-112) ---
+GET /aprendices/1 200 25.891 ms - 248
+GET /aprendices/1 200 4.325 ms - 248
+PATCH /aprendices/1 200 26.453 ms - 250
+GET /aprendices/1 200 3.137 ms - 250
+PATCH /aprendices/1 200 8.795 ms - 248
+GET /aprendices/1 200 3.144 ms - 248
+--- Fin de la sesion complementaria ---

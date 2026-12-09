@@ -1,40 +1,41 @@
 # EduCore · Gestión Académica
 
-Cliente web construido con **HTML, CSS (Tailwind CSS + hoja de estilos propia), Lucide Icons y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa Bootstrap ni herramientas de compilación: `db.json` es la base de datos y la aplicación completa gira alrededor de sus seis colecciones.
+Cliente web construido con **HTML, CSS (Tabler UI + hoja de estilos propia) y JavaScript sin framework** que consume una API REST simulada con **`json-server`**. No usa herramientas de compilación: `db.json` es la base de datos, las librerías de estilos, gráficas y fuentes quedan vendorizadas en `public/vendor/` y la aplicación completa gira alrededor de sus seis colecciones.
 
 ---
 
-## Versión actual: 2.0 — interfaz por entidades
+## Versión actual: 3.0 — interfaz visual y dashboard analítico
 
-La versión anterior tenía cuatro vistas fijas y un panel de depuración con el historial de
-peticiones. La 2.0 reorganiza todo el cliente alrededor del modelo de datos:
+La 2.0 reorganizó el cliente alrededor del modelo de datos y agregó validación. La 3.0
+trabaja la presentación y la lectura cuantitativa de la información:
 
-- **Una pestaña por colección** de `db.json`: Programas, Aprendices, Instructores, Cursos,
-  Matrículas y Calificaciones.
-- **`public/entidades.js`** define, para cada entidad, sus columnas de tabla, campos de formulario
-  y relaciones. La tabla y el modal se generan desde esa única definición; no hay HTML repetido.
-- **Se retiró el panel “Registro de peticiones HTTP”** y el botón visible de prueba. El cliente ya
-  no muestra herramientas de depuración.
-- **El código HTTP es una pista discreta** dentro de la notificación (`201 Creado`), no el centro
-  de la interfaz.
-- **`crud.js` desapareció**: sus responsabilidades quedaron en `app.js`.
-- **La prueba de 404** se movió a un enlace directo documentado, sin ocupar pantalla.
-- **`db.json` contiene solo las seis colecciones**, sin metadatos residuales.
-- **Validación de datos antes de enviar**: tipo, longitud, rango y fechas coherentes se comprueban
-  en el cliente; el campo inválido se marca y el formulario explica el motivo.
+- **Tabler UI 1.8.1** como sistema de diseño (Bootstrap 5, componentes de dashboard,
+  tablas, formularios, modales y tema claro/oscuro), servido localmente desde
+  `public/vendor/`. No hay CDN, no hay `npm build` y la interfaz funciona sin conexión.
+- **ApexCharts 4** para las gráficas y **tipografía Inter** variable, también locales.
+- **Iconos de Tabler como SVG inline** (`iconos.js`): sin webfonts ni peticiones extra.
+- **Dashboard como vista inicial**: indicadores, análisis automático, distribución de notas,
+  matrículas por curso y por mes, promedios y actividad reciente.
+- **`estadisticas.js`** concentra los cálculos como funciones puras; **`dashboard.js`** solo
+  escribe el HTML. La separación vista / presentación / servicio se mantiene.
+- **Historial de actividad local** (`historial.js`): registra en `localStorage` las altas,
+  ediciones, eliminaciones y cambios de estado hechos desde el navegador.
+- **Validación de datos antes de enviar**: tipo, longitud, rango y fechas coherentes se
+  comprueban en el cliente; el campo inválido se marca y el formulario explica el motivo.
 
 ### Qué cambió, en una tabla
 
-| Aspecto | Versión anterior | Versión 2.0 |
+| Aspecto | Versión 2.0 | Versión 3.0 |
 | --- | --- | --- |
-| Navegación | 4 vistas fijas | 6 pestañas con iconos (`Lucide`), una por entidad |
-| Estilo visual | CSS plano | **Tailwind CSS** + **Lucide Icons** + **Plus Jakarta Sans** (sin Bootstrap) |
-| Definición de tablas y formularios | HTML y JS duplicados por vista | `entidades.js` como fuente única |
-| Panel de peticiones | Visible en la interfaz | Eliminado |
-| Prueba de 404 | Botón en pantalla | Enlace `?demo=404` |
-| Código HTTP | Protagonista del mensaje | Pista discreta al final |
-| CRUD genérico | `crud.js` | Integrado en `app.js` |
-| Validación | Solo `required` de HTML | Control de tipo en tiempo real, rangos, fechas (`min`/`max`) y unicidad al crear o editar |
+| Navegación | 6 pestañas por entidad | **Dashboard + 6 pestañas** |
+| Estilo visual | Tailwind por CDN + CSS propio | **Tabler UI + Inter, todo vendorizado** |
+| Dependencia de red | Requería CDN para estilos | **Sin CDN: todo se sirve desde el proyecto** |
+| Gráficas | Barras y anillo dibujados a mano | **ApexCharts: barras, dona y barras horizontales** |
+| Iconos | Lucide por CDN | **SVG inline de Tabler, sin peticiones** |
+| Tema | Solo claro | **Claro y oscuro, con preferencia guardada** |
+| Análisis | No existía | KPIs, promedios, distribución, series por mes e insights |
+| Actividad | No se registraba | Historial local de operaciones de la interfaz |
+| Vista inicial | Programas | Dashboard |
 
 ---
 
@@ -45,6 +46,9 @@ peticiones. La 2.0 reorganiza todo el cliente alrededor del modelo de datos:
 
 > El cliente usa módulos ES, por lo que debe servirse por HTTP. Abrir `public/index.html` con
 > `file://` rompe las importaciones.
+>
+> Las librerías de estilos, iconos, gráficas y fuentes están en `public/vendor/`, así que **no se
+> necesita internet** para ver la interfaz. Tampoco hay paso de compilación.
 
 `json-server` está fijado en **0.17.4** porque esa versión registra cada petición en la consola del
 servidor; la rama 1.x beta no lo hace y se perdería la evidencia de la Fase 1.
@@ -87,10 +91,15 @@ También existe `npm run start:php` para la API alternativa en PHP descrita al f
 EduCore/
 ├── db.json                  # Base de datos: seis colecciones
 ├── public/
-│   ├── index.html           # Estructura y vistas
-│   ├── estilos.css          # Presentación
+│   ├── index.html           # Estructura, dashboard y vistas
+│   ├── estilos.css          # Identidad de EduCore sobre Tabler
+│   ├── vendor/              # Tabler, ApexCharts, Inter y utilidades locales
 │   ├── entidades.js         # Modelo de vista: columnas, campos y relaciones
 │   ├── validacion.js        # Reglas de tipo, rango y fecha
+│   ├── estadisticas.js      # Cálculos del dashboard (funciones puras)
+│   ├── historial.js         # Actividad local de la interfaz (localStorage)
+│   ├── iconos.js            # Iconos de Tabler como SVG inline
+│   ├── dashboard.js         # Presentación del dashboard
 │   ├── api.js               # Capa de servicio: fetch + HttpError
 │   ├── ui.js                # Capa de presentación: DOM, formularios, avisos
 │   └── app.js               # Lógica de interfaz: estado, eventos, controladores
@@ -109,6 +118,10 @@ El desacoplamiento es estricto y verificable:
 | `app.js` | Mantener el estado, escuchar eventos, decidir qué operación ejecutar | No escribe HTML |
 | `entidades.js` | Describir cada colección y resolver nombres relacionados | No tiene efectos |
 | `validacion.js` | Validar tipos, rangos y fechas; preparar el objeto para la API | No toca el DOM ni hace peticiones |
+| `estadisticas.js` | Calcular KPIs, promedios, distribuciones y series | No toca el DOM ni hace peticiones |
+| `dashboard.js` | Escribir el HTML del dashboard a partir de las métricas | No hace peticiones |
+| `iconos.js` | Devolver el SVG inline de un icono de Tabler | No toca el estado ni el DOM global |
+| `historial.js` | Guardar y leer actividad en `localStorage` | No reemplaza a `db.json` |
 
 Flujo de una operación:
 
@@ -150,6 +163,27 @@ matrícula.
 ---
 
 ## 5. Funcionalidad
+
+### Dashboard
+
+Es la vista inicial y se recalcula con los datos que devuelve la API cada vez que se guarda o
+elimina un registro.
+
+| Bloque | Qué muestra |
+| --- | --- |
+| Indicadores | Aprendices (activos/inactivos), promedio general, porcentaje de aprobación y matrículas |
+| Análisis automático | Frases generadas a partir de los datos: proporción de activos, notas bajo 3.0, curso con más matrículas, mejor promedio, mes con más matrículas, instructor con más cursos y duración media |
+| Matrículas por mes | Barras de los últimos seis meses con actividad |
+| Distribución de notas | Dona de ApexCharts por rangos `0.0–2.9`, `3.0–3.9`, `4.0–4.4`, `4.5–5.0` |
+| Promedio por curso | Barras horizontales en escala `0.0–5.0` |
+| Rankings | Matrículas por curso, aprendices por ciudad y cursos por instructor |
+| Actividad reciente | Últimas operaciones hechas desde este navegador |
+| Historial por mes | Tabla con matrículas, calificaciones y promedio de cada mes |
+
+Los cálculos viven en `estadisticas.js` y no tocan el DOM; `dashboard.js` solo transforma esas
+métricas en HTML. El historial de actividad se guarda en `localStorage` (clave
+`educore.historial.v1`, máximo 50 entradas): es trazabilidad de la interfaz, **no** persistencia de
+negocio. La fuente de verdad sigue siendo `db.json`.
 
 ### Navegación y búsqueda
 
@@ -194,7 +228,7 @@ Además, `prepararPayload` normaliza lo que se envía al crear o editar: recorta
 | --- | --- | --- |
 | `200 OK` | GET, PATCH/PUT y DELETE exitosos | Aviso verde con la pista `200 OK` |
 | `201 Created` | POST exitoso | Aviso verde con la pista `201 Creado` |
-| `400` | Validación previa: documento o matrícula duplicada | Aviso rojo; no se envía la petición |
+| `400` (simulado en cliente) | Validación previa: documento o matrícula duplicada | Aviso rojo; no se envía la petición, por eso no aparece en el log del servidor |
 | `404` | Recurso inexistente (prueba controlada) | Aviso amigable; la app sigue funcionando |
 
 ### Prueba controlada de 404
@@ -210,8 +244,9 @@ la aplicación operativa. El `404` también queda registrado en la consola del s
 
 ### Persistencia
 
-Cada `POST`, `PUT`, `PATCH` o `DELETE` reescribe **`db.json`** en disco. Para comprobarlo, cree un
-registro desde la interfaz y abra el archivo:
+Cada `POST`, `PUT`, `PATCH` o `DELETE` reescribe **`db.json`** en disco. El botón de cambio de estado
+de aprendices usa `PATCH /aprendices/:id` (`api.js:111-112`) y su evidencia está al final del log de
+consola. Para comprobarlo, cree un registro desde la interfaz y abra el archivo:
 
 ```bash
 grep -n "documento" db.json
@@ -223,6 +258,7 @@ grep -n "documento" db.json
 
 | Vista | Captura |
 | --- | --- |
+| Dashboard analítico | ![Dashboard](capturas/12-dashboard.png) |
 | Programas | ![Programas](capturas/01-programas.png) |
 | Aprendices | ![Aprendices](capturas/02-aprendices.png) |
 | Instructores | ![Instructores](capturas/03-instructores.png) |
@@ -237,12 +273,24 @@ grep -n "documento" db.json
 
 El log real de la consola del servidor está en
 [`capturas/consola-servidor.log`](capturas/consola-servidor.log). Obsérvese que solo se registra
-**un** `POST`: los intentos inválidos y el documento duplicado nunca llegaron al servidor.
+**un** `POST`: los intentos inválidos y el documento duplicado nunca llegaron al servidor. Al final
+del archivo hay una sesión complementaria con el `PATCH` de cambio de estado: usa el mismo endpoint
+que el botón de la interfaz (`api.js`, `cambiarEstadoAprendiz`).
+
+Correspondencia entre la acción en el navegador y el registro en la consola:
+
+| Acción en el navegador | Petición en la consola | Código |
+| --- | --- | --- |
+| Abrir el cliente | `GET /programas`, `/aprendices`, `/instructores`, `/cursos`, `/matriculas`, `/calificaciones` | 200 |
+| Guardar un aprendiz nuevo | `POST /aprendices` | 201 |
+| Alternar Activo/Inactivo | `PATCH /aprendices/:id` | 200 |
+| Eliminar un aprendiz | `DELETE /aprendices/:id` | 200 |
+| Enlace `?demo=404` | `GET /aprendices/id-inexistente-...` | 404 |
 
 ```text
-POST /aprendices 201 18.737 ms - 243
-DELETE /aprendices/94sMNTy 200 5.533 ms - 2
-GET /aprendices/id-inexistente-1796250477833 404 5.252 ms - 2
+POST /aprendices 201 12.351 ms - 243
+DELETE /aprendices/zXXJFCd 200 6.134 ms - 2
+GET /aprendices/id-inexistente-1796305705229 404 7.168 ms - 2
 ```
 
 ---
@@ -252,25 +300,39 @@ GET /aprendices/id-inexistente-1796250477833 404 5.252 ms - 2
 El repositorio avanza por fases con commits descriptivos:
 
 ```text
-feat: lanzamiento inicial de EduCore con CRUD dinámico y API REST
-chore: migrar la API simulada a json-server y persistir en db.json
-fix(api): adaptar la API PHP heredada a db.json
-feat(api): capa de consumo REST desacoplada con HttpError
-feat(ui): renderizado, alertas por código HTTP y panel de peticiones
-feat(app): vistas de aprendices, oferta, matrículas y notas
-test: capturas del cliente y log real de la consola del servidor
-docs: README con instalación, endpoints, fases y evidencias
-refactor(ui): centrar la interfaz en las seis entidades de db.json
-test: recapturar las nueve vistas y el log real del servidor
+docs: documentar la interfaz Tabler y el dashboard
+test: recapturar evidencias con la interfaz Tabler
+feat(ui): rediseñar la interfaz con Tabler, ApexCharts e iconos locales
+docs: documentar la interfaz visual y el dashboard
+test: recapturar evidencias con la interfaz visual y el dashboard
+feat(ui): rediseño visual y dashboard analítico
+feat: Mejora de sistema de insercion de datos para mas seguridad
+docs: reestructurar el README para la version 2.0 centrada en entidades
 docs: README alineado a la interfaz por entidades y a las nuevas capturas
+test: recapturar las nueve vistas y el log real del servidor
+refactor(ui): centrar la interfaz en las seis entidades de db.json
+docs: README con instalación, endpoints, fases y evidencias
+test: capturas del cliente y log real de la consola del servidor
+feat(app): vistas de aprendices, oferta, matrículas y notas
+feat(ui): renderizado, alertas por código HTTP y panel de peticiones
+feat(api): capa de consumo REST desacoplada con HttpError
+fix(api): adaptar la API PHP heredada a db.json y comparar ids numéricos
+chore: migrar la API simulada a json-server y persistir en db.json
+Delete author information from README
+Initialize README with project details
+feat: lanzamiento inicial de EduCore con CRUD dinámico y API REST
 ```
+
+La lista reproduce los asuntos reales de `git log --oneline`. El historial también incluye cinco
+commits automáticos `Agent host session ...` generados por la herramienta de sesión; no
+corresponden a cambios del proyecto.
 
 ---
 
 ## 8. API alternativa en PHP
 
 La carpeta `api/` conserva una implementación previa (`api.php`, `persistencia.php`,
-`respuesta.php`) que lee y escribe el mismo `db.json`. No la usa el cliente de la versión 2.0; se
+`respuesta.php`) que lee y escribe el mismo `db.json`. No la usa el cliente actual; se
 mantiene por compatibilidad. Para levantarla:
 
 ```bash
@@ -284,3 +346,5 @@ npm run start:php        # http://localhost:8000
 - Proyecto académico: no incluye autenticación, roles ni validación del lado del servidor.
 - Las validaciones de unicidad son previas, en el cliente.
 - `json-server` no aplica reglas de negocio; acepta cualquier `POST` que reciba.
+- El historial del dashboard vive en `localStorage`: es actividad de este navegador, no un registro
+  histórico del negocio. Borrar los datos del sitio lo reinicia.

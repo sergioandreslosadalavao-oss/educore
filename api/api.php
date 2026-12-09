@@ -1,19 +1,19 @@
 <?php
-// ============================================================
+
 // RESPONSABILIDAD: recibir la petición, decidir qué hacer
 // y delegar a las funciones correspondientes
-// ============================================================
+
 
 require 'persistencia.php';
 require 'respuesta.php';
 
-// ---------- 1. Leer datos de la petición ----------
+// 1 Leer datos de la petición
 $db      = leerDB();
 $metodo  = $_SERVER['REQUEST_METHOD'];
 $recurso = $_GET['recurso'] ?? null;
 $id      = isset($_GET['id']) ? (int)$_GET['id'] : null;
 
-// ---------- 2. Validar que el recurso exista ----------
+// 2 Validar que el recurso exista
 $permitidos = ['programas', 'aprendices', 'instructores', 'cursos', 'matriculas', 'calificaciones'];
 
 if (!in_array($recurso, $permitidos)) {
@@ -22,7 +22,7 @@ if (!in_array($recurso, $permitidos)) {
 
 $items = $db[$recurso];
 
-// ---------- 3. Ejecutar según el método HTTP ----------
+// 3 Ejecutar según el método HTTP
 switch ($metodo) {
 
     // ==================== GET ====================
@@ -41,7 +41,7 @@ switch ($metodo) {
         responder($items);
         break;
 
-    // ==================== POST ====================
+    //  POST 
     case 'POST':
         // Leer body (JSON o formulario)
         $datos = json_decode(file_get_contents('php://input'), true);
@@ -69,7 +69,7 @@ switch ($metodo) {
         ], 201);
         break;
 
-    // ==================== PUT ====================
+    //  PUT 
     case 'PUT':
         if ($id === null) {
             responderError('Falta el id');
@@ -101,7 +101,7 @@ switch ($metodo) {
         responder(['mensaje' => 'Actualizado', 'item' => $actualizado]);
         break;
 
-    // ==================== PATCH ====================
+    //  PATCH
     case 'PATCH':
         if ($id === null) {
             responderError('Falta el id');
@@ -132,7 +132,7 @@ switch ($metodo) {
         responder(['mensaje' => 'Actualizado', 'item' => $actualizado]);
         break;
 
-    // ==================== DELETE ====================
+    // DELETE 
     case 'DELETE':
         if ($id === null) {
             responderError('Falta el id');
@@ -158,7 +158,7 @@ switch ($metodo) {
         responder(['mensaje' => "Eliminado de $recurso con id $id"]);
         break;
 
-    // ==================== OTRO MÉTODO ====================
+    // OTRO MÉTODO
     default:
         responderError('Método no permitido', 405);
 }
